@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container container-narrow" style="padding-top: 2.5rem; padding-bottom: 4rem;">
+
+    <nav style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        <a href="/student/dashboard/" style="color: inherit;">Dashboard</a>
+        <span>›</span>
+        <a href="/events/{{ event.slug }}/" style="color: inherit;">{{ event.title }}</a>
+        <span>›</span>
+        <span style="color: var(--text-primary); font-weight: 500;">Review</span>
+    </nav>
+
+    <div class="card" style="max-width: 620px; margin: 0 auto; box-shadow: var(--shadow-md);">
+        <div class="card-header">
+            <div>
+                <span class="badge badge-success">✓ Verified Attendance Confirmed</span>
+                <h1 class="card-header-title" style="font-size: 1.35rem; margin-top: 0.35rem;">
+                    {% if existing_review %}Edit Your Review{% else %}Share Event Feedback{% endif %}
+                </h1>
+                <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.15rem;">
+                    For: <strong>{{ event.title }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body">
+            <form action="" method="POST">
+                {% csrf_token %}
+
+                <!-- Star Rating -->
+                <div class="form-group" style="text-align: center; margin-bottom: 1.75rem;">
+                    <label class="form-label" style="margin-bottom: 0.75rem; font-size: 1rem;">Overall Experience Rating</label>
+                    <div class="star-rating-selector" style="display: inline-flex; gap: 0.5rem; font-size: 2.4rem; cursor: pointer; user-select: none;">
+                        <input type="hidden" name="rating" id="review-rating-input" value="{{ existing_review.rating|default:5 }}">
+                        <span class="star-icon {% if not existing_review or existing_review.rating >= 1 %}active{% endif %}" data-rating-value="1" style="color: {% if not existing_review or existing_review.rating >= 1 %}#f59e0b{% else %}#cbd5e1{% endif %}; transition: color 0.15s ease;">★</span>
+                        <span class="star-icon {% if not existing_review or existing_review.rating >= 2 %}active{% endif %}" data-rating-value="2" style="color: {% if not existing_review or existing_review.rating >= 2 %}#f59e0b{% else %}#cbd5e1{% endif %}; transition: color 0.15s ease;">★</span>
+                        <span class="star-icon {% if not existing_review or existing_review.rating >= 3 %}active{% endif %}" data-rating-value="3" style="color: {% if not existing_review or existing_review.rating >= 3 %}#f59e0b{% else %}#cbd5e1{% endif %}; transition: color 0.15s ease;">★</span>
+                        <span class="star-icon {% if not existing_review or existing_review.rating >= 4 %}active{% endif %}" data-rating-value="4" style="color: {% if not existing_review or existing_review.rating >= 4 %}#f59e0b{% else %}#cbd5e1{% endif %}; transition: color 0.15s ease;">★</span>
+                        <span class="star-icon {% if not existing_review or existing_review.rating >= 5 %}active{% endif %}" data-rating-value="5" style="color: {% if not existing_review or existing_review.rating >= 5 %}#f59e0b{% else %}#cbd5e1{% endif %}; transition: color 0.15s ease;">★</span>
+                    </div>
+                    <div class="form-hint" style="margin-top: 0.5rem;">Click a star to choose your rating (1 to 5)</div>
+                </div>
+
+                <!-- Written Feedback -->
+                <div class="form-group">
+                    <label class="form-label" for="feedback">Written Feedback & Suggestions</label>
+                    <textarea id="feedback" name="feedback" class="form-control form-textarea" placeholder="What did you learn? What worked well, and what could the organizers improve next time?" required>{{ existing_review.feedback|default:'' }}</textarea>
+                    <div class="form-hint">Your review will be attributed to your verified student profile.</div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 2rem;">
+                    <a href="/events/{{ event.slug }}/" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">
+                        {% if existing_review %}Update Review{% else %}Publish Review{% endif %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

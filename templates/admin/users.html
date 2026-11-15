@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem; padding-bottom: 5rem;">
+
+    <!-- Breadcrumb -->
+    <nav style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        <a href="/" style="color: inherit;">Home</a>
+        <span>›</span>
+        <a href="/admin-portal/" style="color: inherit;">Admin Portal</a>
+        <span>›</span>
+        <span style="color: var(--text-primary); font-weight: 600;">Users & Role Governance</span>
+    </nav>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--text-primary); margin: 0 0 0.25rem 0;">
+                User & Role Administration
+            </h1>
+            <p style="font-size: 0.95rem; color: var(--text-muted); margin: 0;">
+                Assign application roles (Student, Event Manager, Event Coordinator, HOD, Admin) and map staff to academic departments.
+            </p>
+        </div>
+    </div>
+
+    <!-- Search Bar -->
+    <form method="GET" action="/admin-portal/users/" style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 1.5rem; display: flex; gap: 0.75rem;">
+        <input type="text" name="q" class="form-control" placeholder="Search by username, full name, or email..." value="{{ search_query }}">
+        <button type="submit" class="btn btn-primary" style="white-space: nowrap; font-weight: 600;">
+            Search
+        </button>
+        {% if search_query %}
+            <a href="/admin-portal/users/" class="btn btn-outline" style="white-space: nowrap;">Clear</a>
+        {% endif %}
+    </form>
+
+    <!-- Users Table -->
+    <div class="card" style="border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color);">
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem;">
+                <thead>
+                    <tr style="background: var(--bg-subtle); border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 700;">
+                        <th style="padding: 1rem 1.25rem;">User</th>
+                        <th style="padding: 1rem 1.25rem;">Email</th>
+                        <th style="padding: 1rem 1.25rem;">Current Role</th>
+                        <th style="padding: 1rem 1.25rem;">Department</th>
+                        <th style="padding: 1rem 1.25rem;">Status</th>
+                        <th style="padding: 1rem 1.25rem; text-align: right;">Modify Permissions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 1rem 1.25rem;">
+                                <div style="font-weight: 700; color: var(--text-primary);">
+                                    {{ u.get_full_name|default:u.username }}
+                                </div>
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">
+                                    @{{ u.username }} {% if u.is_superuser %}<span class="badge" style="background:#fee2e2; color:#991b1b; font-size: 0.65rem;">Superuser</span>{% endif %}
+                                </div>
+                            </td>
+                            <td style="padding: 1rem 1.25rem; color: var(--text-secondary);">
+                                {{ u.email|default:"No email" }}
+                            </td>
+                            <td style="padding: 1rem 1.25rem;">
+                                {% if u.role == 'ADMIN' %}
+                                    <span class="badge" style="background: #1e1b4b; color: #e0e7ff;">Admin</span>
+                                {% elif u.role == 'HOD' %}
+                                    <span class="badge" style="background: #eef2ff; color: #4338ca;">HOD</span>
+                                {% elif u.role == 'EVENT_COORDINATOR' %}
+                                    <span class="badge" style="background: #ecfdf5; color: #065f46;">Coordinator</span>
+                                {% elif u.role == 'EVENT_MANAGER' %}
+                                    <span class="badge badge-primary">Event Manager</span>
+                                {% else %}
+                                    <span class="badge" style="background: #f1f5f9; color: #475569;">Student</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 1rem 1.25rem;">
+                                {% if u.department_ref %}
+                                    <span style="font-weight: 600; color: var(--text-primary);">{{ u.department_ref.code }}</span>
+                                    <div style="font-size: 0.75rem; color: var(--text-muted);">{{ u.department_ref.name }}</div>
+                                {% else %}
+                                    <span style="color: var(--text-muted); font-size: 0.8rem;">None</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 1rem 1.25rem;">
+                                {% if u.is_active %}
+                                    <span class="badge badge-success" style="font-size: 0.7rem;">Active</span>
+                                {% else %}
+                                    <span class="badge" style="background: #f1f5f9; color: #94a3b8; font-size: 0.7rem;">Disabled</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 1rem 1.25rem; text-align: right;">
+                                <form method="POST" action="/admin-portal/users/" style="display: flex; gap: 0.5rem; justify-content: flex-end; align-items: center;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="user_id" value="{{ u.id }}">
+                                    
+                                    <select name="role" class="form-select" style="font-size: 0.8rem; padding: 0.35rem 0.5rem; width: auto;">
+                                        {% for r_val, r_label in roles %}
+                                            <option value="{{ r_val }}" {% if u.role == r_val %}selected{% endif %}>{{ r_label }}</option>
+                                        {% endfor %}
+                                    </select>
+
+                                    <select name="department_id" class="form-select" style="font-size: 0.8rem; padding: 0.35rem 0.5rem; width: auto;">
+                                        <option value="">-- No Dept --</option>
+                                        {% for d in departments %}
+                                            <option value="{{ d.id }}" {% if u.department_ref_id == d.id %}selected{% endif %}>{{ d.code }}</option>
+                                        {% endfor %}
+                                    </select>
+
+                                    <button type="submit" class="btn btn-sm btn-outline" style="font-weight: 600;">
+                                        Save
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

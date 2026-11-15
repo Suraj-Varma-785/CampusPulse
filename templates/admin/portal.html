@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem; padding-bottom: 5rem;">
+
+    <!-- Top Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                <span class="badge" style="background: #1e1b4b; color: #e0e7ff; font-weight: 700;">System Administrator Portal</span>
+            </div>
+            <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+                CampusPulse Governance & Administration
+            </h1>
+            <p style="font-size: 0.95rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">
+                Manage institutional roles, assign HODs to academic departments, monitor prior-approval workflows, and review security audit logs.
+            </p>
+        </div>
+
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <a href="/calendar/" class="btn btn-outline" style="font-weight: 600;">
+                📅 Calendar
+            </a>
+            <a href="/admin-portal/users/" class="btn btn-primary" style="font-weight: 600;">
+                👥 Manage Users & Roles
+            </a>
+            <a href="/admin-portal/departments/" class="btn btn-secondary" style="font-weight: 600;">
+                🏛️ Academic Departments
+            </a>
+            <a href="/admin-portal/audit-logs/" class="btn btn-outline" style="font-weight: 600;">
+                📜 Security Audit Logs
+            </a>
+        </div>
+    </div>
+
+    <!-- Metric Cards -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; margin-bottom: 2.5rem;">
+        <div class="card" style="padding: 1.25rem; border-left: 4px solid var(--primary);">
+            <div style="font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Total Users</div>
+            <div style="font-size: 2rem; font-weight: 800; color: var(--text-primary); margin-top: 0.25rem;">{{ total_users }}</div>
+            <a href="/admin-portal/users/" style="font-size: 0.8rem; font-weight: 600; text-decoration: none;">View Directory →</a>
+        </div>
+        <div class="card" style="padding: 1.25rem; border-left: 4px solid #8b5cf6;">
+            <div style="font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Departments</div>
+            <div style="font-size: 2rem; font-weight: 800; color: #7c3aed; margin-top: 0.25rem;">{{ total_departments }}</div>
+            <a href="/admin-portal/departments/" style="font-size: 0.8rem; font-weight: 600; text-decoration: none;">Configure HODs →</a>
+        </div>
+        <div class="card" style="padding: 1.25rem; border-left: 4px solid #3b82f6;">
+            <div style="font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Proposals</div>
+            <div style="font-size: 2rem; font-weight: 800; color: #2563eb; margin-top: 0.25rem;">{{ total_proposals }}</div>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Prior approvals</span>
+        </div>
+        <div class="card" style="padding: 1.25rem; border-left: 4px solid #10b981;">
+            <div style="font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Active Events</div>
+            <div style="font-size: 2rem; font-weight: 800; color: #059669; margin-top: 0.25rem;">{{ total_events }}</div>
+            <a href="/events/" style="font-size: 0.8rem; font-weight: 600; text-decoration: none;">Public Catalog →</a>
+        </div>
+    </div>
+
+    <!-- Two-column Overview: Recent Proposals & Recent Audit Logs -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+
+        <!-- Recent Proposals -->
+        <div class="card" style="padding: 1.5rem; border-radius: var(--radius-xl); box-shadow: var(--shadow-sm);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+                <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary); margin: 0;">
+                    Recent Event Proposals
+                </h3>
+            </div>
+
+            {% if not recent_proposals %}
+                <div style="text-align: center; color: var(--text-muted); padding: 2rem 0; font-size: 0.9rem;">
+                    No proposals submitted yet.
+                </div>
+            {% else %}
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    {% for p in recent_proposals %}
+                        <div style="padding: 0.85rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <a href="/coordinator/proposals/{{ p.id }}/" style="font-weight: 700; color: var(--text-primary); text-decoration: none; font-size: 0.9rem;">
+                                    {{ p.title }}
+                                </a>
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">
+                                    {{ p.department.code }} • By {{ p.coordinator.username }} • {{ p.created_at|date:"M j" }}
+                                </div>
+                            </div>
+                            <span class="badge {% if p.status == 'APPROVED' %}badge-success{% else %}badge-info{% endif %}" style="font-size: 0.75rem;">
+                                {{ p.status }}
+                            </span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Recent Audit Trail -->
+        <div class="card" style="padding: 1.5rem; border-radius: var(--radius-xl); box-shadow: var(--shadow-sm);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+                <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary); margin: 0;">
+                    Recent Audit Actions
+                </h3>
+                <a href="/admin-portal/audit-logs/" style="font-size: 0.825rem; font-weight: 600;">View All →</a>
+            </div>
+
+            {% if not recent_audit_logs %}
+                <div style="text-align: center; color: var(--text-muted); padding: 2rem 0; font-size: 0.9rem;">
+                    No security audit logs recorded yet.
+                </div>
+            {% else %}
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    {% for log in recent_audit_logs %}
+                        <div style="padding: 0.75rem; background: var(--bg-subtle); border-radius: var(--radius-md); font-size: 0.825rem;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 0.2rem;">
+                                <strong style="color: var(--text-primary);">{{ log.action }}</strong>
+                                <span style="font-size: 0.725rem; color: var(--text-muted);">{{ log.created_at|date:"M j, g:i A" }}</span>
+                            </div>
+                            <div style="color: var(--text-secondary);">
+                                By: {{ log.actor.username|default:"System" }}
+                                {% if log.target_user %} | Target: {{ log.target_user.username }}{% endif %}
+                            </div>
+                            {% if log.details %}
+                                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;">{{ log.details }}</div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

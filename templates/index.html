@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<!-- Hero Banner Section -->
+<section class="hero-banner">
+    <div class="container">
+        <div class="hero-content">
+            <div class="hero-badge">
+                <span style="font-size: 0.9rem;">⚡</span> University Events Discovery Hub
+            </div>
+            <h1 class="hero-title">
+                Experience the Best of Campus Life, Workshops & Sprints.
+            </h1>
+            <p class="hero-subtitle">
+                Discover technical hackathons, maker labs, guest research seminars, indie concerts, and varsity leagues with real-time rotating QR check-ins.
+            </p>
+
+            <!-- Search Form in Hero -->
+            <form action="/events/" method="GET" style="display: flex; gap: 0.75rem; max-width: 620px; margin-bottom: 1.5rem;">
+                <div style="flex: 1; position: relative;">
+                    <input type="text" name="q" class="form-control" placeholder="Search events by title, topics (e.g. AI, robotics, music)..." style="height: 52px; padding-left: 1.25rem; font-size: 1rem; border-radius: var(--radius-md); box-shadow: var(--shadow-sm);">
+                </div>
+                <button type="submit" class="btn btn-primary" style="height: 52px; padding: 0 1.75rem; border-radius: var(--radius-md);">
+                    Find Events
+                </button>
+            </form>
+
+            <!-- Quick Action Links -->
+            <div style="display: flex; align-items: center; gap: 1.5rem; font-size: 0.875rem;">
+                {% if not user.is_authenticated %}
+                    <span style="color: var(--text-secondary);">New on campus?</span>
+                    <a href="/register/" class="btn btn-sm btn-outline">Join CampusPulse Free →</a>
+                {% else %}
+                    <span style="color: var(--text-secondary);">Welcome, {{ user.full_name }}!</span>
+                    <a href="{% if is_manager %}/manager/dashboard/{% else %}/student/dashboard/{% endif %}" class="btn btn-sm btn-outline">Go to Your Dashboard →</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Category Shortcuts Bar -->
+<section style="background-color: var(--bg-surface); border-bottom: 1px solid var(--border-color); padding: 1rem 0;">
+    <div class="container">
+        <div class="category-bar">
+            <a href="/events/" class="category-chip active">
+                🔥 All Events
+            </a>
+            {% for cat in categories %}
+                <a href="/events/?category={{ cat.slug }}" class="category-chip">
+                    <span style="width: 8px; height: 8px; border-radius: 50%; background-color: {{ cat.color }};"></span>
+                    {{ cat.name }}
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<div class="container" style="padding-top: 1.5rem;">
+
+    <!-- Section 1: Personalized Recommendations / Trending -->
+    {% if recommended_events %}
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">
+                    <span style="color: #f59e0b;">✨</span> 
+                    {% if user.is_authenticated and is_student %}Recommended for Your Profile{% else %}Top Campus Picks{% endif %}
+                </h2>
+                <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                    {% if user.is_authenticated and is_student %}Tailored based on your academic department, interests, and timelines{% else %}Highly anticipated events with strong student registrations{% endif %}
+                </p>
+            </div>
+            <a href="/events/" class="btn btn-sm btn-secondary">View All</a>
+        </div>
+
+        <div class="events-grid">
+            {% for event in recommended_events %}
+                <article class="event-card">
+                    <div class="card-cover">
+                        <!-- Category Badge Overlay -->
+                        <span class="card-badge-category" style="color: {{ event.category.color|default:'#4f46e5' }};">
+                            <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;"></span>
+                            {{ event.category.name }}
+                        </span>
+
+                        <!-- Bookmark Button -->
+                        <button type="button" class="card-bookmark-btn btn-bookmark-toggle {% if event.id in user_bookmarks %}saved{% endif %}" data-event-id="{{ event.id }}" title="Save Event">
+                            ♥
+                        </button>
+
+                        <!-- Fallback / Event Image -->
+                        <div style="width: 100%; height: 100%; background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%); display: flex; align-items: center; justify-content: center; color: #64748b; font-weight: 700; font-size: 1.1rem; padding: 1rem; text-align: center;">
+                            {{ event.title }}
+                        </div>
+                    </div>
+
+                    <div class="card-body">
+                        <!-- Reason Pill for Recommendation -->
+                        {% if event.recommendation_reasons %}
+                            <div style="margin-bottom: 0.5rem;">
+                                <span class="badge badge-info" style="font-size: 0.725rem;">
+                                    {{ event.recommendation_reasons.0 }}
+                                </span>
+                            </div>
+                        {% endif %}
+
+                        <div class="card-date">
+                            📅 {{ event.start_time|date:"M j, Y • g:i A" }}
+                        </div>
+
+                        <h3 class="card-title">
+                            <a href="/events/{{ event.slug }}/" style="color: inherit;">
+                                {{ event.title }}
+                            </a>
+                        </h3>
+
+                        <p class="card-summary">
+                            {{ event.summary }}
+                        </p>
+
+                        <div class="card-meta">
+                            <div class="meta-venue">
+                                📍 {{ event.venue }}
+                            </div>
+
+                            <div>
+                                <div class="meta-capacity">
+                                    <span>{{ event.rsvp_count }} registered</span>
+                                    <span class="spots-badge {% if event.spots_left <= 5 %}full{% endif %}">
+                                        {% if event.spots_left > 0 %}{{ event.spots_left }} spots left{% else %}Event Full{% endif %}
+                                    </span>
+                                </div>
+                                <div class="capacity-bar">
+                                    <div class="capacity-fill" style="width: {% widthratio event.rsvp_count event.capacity 100 %}%;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+                            <a href="/events/{{ event.slug }}/" class="btn btn-sm btn-primary btn-block">
+                                Event Details & RSVP
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Section 2: Upcoming Campus Events Grid -->
+    <div class="section-header" style="margin-top: 3rem;">
+        <div>
+            <h2 class="section-title">📅 Upcoming Campus Events</h2>
+            <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                Browse technical symposiums, hack nights, and cultural performances
+            </p>
+        </div>
+        <a href="/events/" class="btn btn-sm btn-secondary">Explore All</a>
+    </div>
+
+    {% if not upcoming_events %}
+        <div class="empty-state">
+            <div class="empty-icon">🗓️</div>
+            <h3 class="empty-title">No upcoming events scheduled</h3>
+            <p class="empty-desc">Check back soon or initialize sample events from the database seed script.</p>
+            {% if is_manager %}
+                <a href="/manager/event-create/" class="btn btn-primary">+ Create New Event</a>
+            {% endif %}
+        </div>
+    {% else %}
+        <div class="events-grid">
+            {% for event in upcoming_events %}
+                <article class="event-card">
+                    <div class="card-cover">
+                        <span class="card-badge-category" style="color: {{ event.category.color }};">
+                            <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;"></span>
+                            {{ event.category.name }}
+                        </span>
+
+                        <button type="button" class="card-bookmark-btn btn-bookmark-toggle {% if event.id in user_bookmarks %}saved{% endif %}" data-event-id="{{ event.id }}" title="Save Event">
+                            ♥
+                        </button>
+
+                        <div style="width: 100%; height: 100%; background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%); display: flex; align-items: center; justify-content: center; color: #475569; font-weight: 700; font-size: 1.1rem; padding: 1.25rem; text-align: center;">
+                            {{ event.title }}
+                        </div>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="card-date">
+                            📅 {{ event.start_time|date:"M j, Y • g:i A" }}
+                        </div>
+
+                        <h3 class="card-title">
+                            <a href="/events/{{ event.slug }}/" style="color: inherit;">
+                                {{ event.title }}
+                            </a>
+                        </h3>
+
+                        <p class="card-summary">
+                            {{ event.summary }}
+                        </p>
+
+                        <div class="card-meta">
+                            <div class="meta-venue">
+                                📍 {{ event.venue }}
+                            </div>
+
+                            <div>
+                                <div class="meta-capacity">
+                                    <span>{{ event.rsvp_count }} registered</span>
+                                    <span class="spots-badge {% if event.spots_left <= 5 %}full{% endif %}">
+                                        {% if event.spots_left > 0 %}{{ event.spots_left }} spots left{% else %}Event Full{% endif %}
+                                    </span>
+                                </div>
+                                <div class="capacity-bar">
+                                    <div class="capacity-fill" style="width: {% widthratio event.rsvp_count event.capacity 100 %}%;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 1rem;">
+                            <a href="/events/{{ event.slug }}/" class="btn btn-sm btn-primary btn-block">
+                                View Details & RSVP
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Section 3: Completed Events Retrospective & Reviews Showcase -->
+    {% if completed_showcase %}
+        <div class="section-header" style="margin-top: 4rem;">
+            <div>
+                <h2 class="section-title">🏆 Completed Event Spotlights & Retrospectives</h2>
+                <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                    See how past campus events unfolded, explore published retrospectives, photo galleries, and student feedback
+                </p>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.75rem; margin-bottom: 4rem;">
+            {% for comp in completed_showcase %}
+                <div class="card" style="box-shadow: var(--shadow-sm);">
+                    <div class="card-body">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
+                            <span class="badge badge-success" style="font-size: 0.75rem;">✓ Completed Event</span>
+                            {% if comp.avg_rating %}
+                                <span class="badge badge-warning" style="font-size: 0.775rem;">
+                                    ★ {{ comp.avg_rating|floatformat:1 }} / 5 ({{ comp.review_count }} reviews)
+                                </span>
+                            {% endif %}
+                        </div>
+
+                        <h3 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.5rem; line-height: 1.35;">
+                            <a href="/events/{{ comp.slug }}/" style="color: inherit;">
+                                {{ comp.title }}
+                            </a>
+                        </h3>
+
+                        <p style="font-size: 0.875rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 1.25rem;">
+                            {{ comp.summary }}
+                        </p>
+
+                        <!-- Key Outcome Stats -->
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; background: var(--bg-subtle); border-radius: var(--radius-md); padding: 0.85rem; text-align: center; margin-bottom: 1.25rem;">
+                            <div>
+                                <div style="font-size: 1.15rem; font-weight: 800; color: var(--primary);">{{ comp.total_rsvps }}</div>
+                                <div style="font-size: 0.725rem; color: var(--text-muted); text-transform: uppercase;">Registrations</div>
+                            </div>
+                            <div>
+                                <div style="font-size: 1.15rem; font-weight: 800; color: var(--success);">{{ comp.total_attended }}</div>
+                                <div style="font-size: 0.725rem; color: var(--text-muted); text-transform: uppercase;">Turnout</div>
+                            </div>
+                            <div>
+                                <div style="font-size: 1.15rem; font-weight: 800; color: var(--text-primary);">
+                                    {% if comp.total_rsvps > 0 %}{% widthratio comp.total_attended comp.total_rsvps 100 %}%{% else %}0%{% endif %}
+                                </div>
+                                <div style="font-size: 0.725rem; color: var(--text-muted); text-transform: uppercase;">Attendance Rate</div>
+                            </div>
+                        </div>
+
+                        <a href="/events/{{ comp.slug }}/" class="btn btn-sm btn-outline btn-block">
+                            Read Retrospective Report & Gallery →
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

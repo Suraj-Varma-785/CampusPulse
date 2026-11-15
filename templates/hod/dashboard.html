@@ -1,0 +1,331 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem; padding-bottom: 4rem;">
+
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                <span class="badge badge-primary">HOD Governance Portal</span>
+                {% for dept in departments %}
+                    <span class="badge" style="background: #eef2ff; color: #4338ca;">{{ dept.code }} — {{ dept.name }}</span>
+                {% empty %}
+                    <span class="badge" style="background: #fee2e2; color: #991b1b;">No Department Assigned</span>
+                {% endfor %}
+            </div>
+            <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+                Department Event Approvals
+            </h1>
+            <p style="font-size: 0.95rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">
+                Review submitted event proposals, inspect formal DOCX reports, communicate with coordinators, and approve or request revisions.
+            </p>
+        </div>
+        <div>
+            <a href="/calendar/" class="btn btn-outline" style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                View Event Calendar
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Metric Cards -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; margin-bottom: 2rem;">
+        <a href="/hod/dashboard/?status=SUBMITTED" style="text-decoration: none; color: inherit;">
+            <div class="card" style="padding: 1.25rem; border-left: 4px solid #3b82f6;">
+                <div style="font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Action Required</div>
+                <div style="font-size: 1.85rem; font-weight: 800; color: #1d4ed8; margin-top: 0.25rem;">{{ pending_count }}</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">Awaiting your decision</div>
+            </div>
+        </a>
+        <a href="/hod/dashboard/?status=APPROVED" style="text-decoration: none; color: inherit;">
+            <div class="card" style="padding: 1.25rem; border-left: 4px solid #10b981;">
+                <div style="font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Approved Proposals</div>
+                <div style="font-size: 1.85rem; font-weight: 800; color: #047857; margin-top: 0.25rem;">{{ approved_count }}</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">Active campus events</div>
+            </div>
+        </a>
+        <a href="/hod/dashboard/?status=REVISION_REQUESTED" style="text-decoration: none; color: inherit;">
+            <div class="card" style="padding: 1.25rem; border-left: 4px solid #f59e0b;">
+                <div style="font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Revisions Pending</div>
+                <div style="font-size: 1.85rem; font-weight: 800; color: #b45309; margin-top: 0.25rem;">{{ revision_count }}</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">With coordinators</div>
+            </div>
+        </a>
+        <a href="/hod/dashboard/?status=REJECTED" style="text-decoration: none; color: inherit;">
+            <div class="card" style="padding: 1.25rem; border-left: 4px solid #ef4444;">
+                <div style="font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Rejected Proposals</div>
+                <div style="font-size: 1.85rem; font-weight: 800; color: #b91c1c; margin-top: 0.25rem;">{{ rejected_count }}</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">Declined submissions</div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div style="display: flex; gap: 0.5rem; border-bottom: 2px solid var(--border-color); margin-bottom: 1.5rem; padding-bottom: 0.25rem; overflow-x: auto;">
+        <a href="/hod/dashboard/?status=SUBMITTED" class="btn btn-sm {% if status_filter == 'SUBMITTED' %}btn-primary{% else %}btn-outline{% endif %}" style="border-radius: var(--radius-full);">
+            Pending Review ({{ pending_count }})
+        </a>
+        <a href="/hod/dashboard/?status=ALL" class="btn btn-sm {% if status_filter == 'ALL' %}btn-primary{% else %}btn-outline{% endif %}" style="border-radius: var(--radius-full);">
+            All Proposals
+        </a>
+        <a href="/hod/dashboard/?status=APPROVED" class="btn btn-sm {% if status_filter == 'APPROVED' %}btn-primary{% else %}btn-outline{% endif %}" style="border-radius: var(--radius-full);">
+            Approved ({{ approved_count }})
+        </a>
+        <a href="/hod/dashboard/?status=REVISION_REQUESTED" class="btn btn-sm {% if status_filter == 'REVISION_REQUESTED' %}btn-primary{% else %}btn-outline{% endif %}" style="border-radius: var(--radius-full);">
+            Revisions ({{ revision_count }})
+        </a>
+        <a href="/hod/dashboard/?status=REJECTED" class="btn btn-sm {% if status_filter == 'REJECTED' %}btn-primary{% else %}btn-outline{% endif %}" style="border-radius: var(--radius-full);">
+            Rejected ({{ rejected_count }})
+        </a>
+    </div>
+
+    <!-- Active Proposals List Section -->
+    {% if not proposals %}
+        <div class="card" style="text-align: center; padding: 4rem 1.5rem; color: var(--text-muted); border-radius: var(--radius-xl);">
+            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🎉</div>
+            <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.5rem;">No Proposals in this View</h3>
+            <p style="font-size: 0.9rem; max-width: 450px; margin: 0 auto;">
+                There are currently no event proposals requiring action in this view.
+            </p>
+        </div>
+    {% else %}
+
+        <!-- Direct Approval Detail Cards for Pending Proposals -->
+        {% if status_filter == 'SUBMITTED' %}
+            <div style="display: flex; flex-direction: column; gap: 1.5rem; margin-bottom: 2rem;">
+                {% for prop in proposals %}
+                    <div class="card" style="border-radius: var(--radius-xl); padding: 1.75rem; border-left: 5px solid #2563eb; box-shadow: var(--shadow-sm);">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+                            <div>
+                                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
+                                    <span style="font-family: monospace; font-size: 0.8rem; background: var(--bg-subtle); padding: 0.2rem 0.5rem; border-radius: var(--radius-sm); font-weight: 700;">
+                                        PROPOSAL #{{ prop.id }}
+                                    </span>
+                                    <span class="badge badge-primary">{{ prop.department.name }} ({{ prop.department.code }})</span>
+                                    <span class="badge" style="background: #dbeafe; color: #1e40af; font-weight: 700;">Awaiting Your Decision</span>
+                                </div>
+                                <h2 style="font-size: 1.45rem; font-weight: 800; color: var(--text-primary); margin: 0 0 0.25rem 0;">
+                                    <a href="/hod/proposals/{{ prop.id }}/review/" style="color: inherit; text-decoration: none;">
+                                        {{ prop.title }}
+                                    </a>
+                                </h2>
+                                <div style="font-size: 0.875rem; color: var(--text-muted);">
+                                    Submitted by <strong>{{ prop.coordinator.get_full_name|default:prop.coordinator.username }}</strong> ({{ prop.coordinator.email }})
+                                    • Club/Unit: {{ prop.organizing_club|default:"Departmental" }}
+                                    • Submitted on {{ prop.submitted_at|date:"M j, Y • g:i A" }}
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <a href="/coordinator/proposals/{{ prop.id }}/docx/" class="btn btn-sm btn-secondary" title="Download Word DOCX Proposal">
+                                    📄 Download DOCX
+                                </a>
+                                <a href="/hod/proposals/{{ prop.id }}/review/" class="btn btn-sm btn-outline">
+                                    Full Review Page →
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Key Proposal Metadata Grid -->
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; background: var(--bg-subtle); padding: 1rem 1.25rem; border-radius: var(--radius-lg); margin-bottom: 1.25rem;">
+                            <div>
+                                <div style="font-size: 0.725rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Proposed Schedule</div>
+                                <div style="font-weight: 700; color: var(--text-primary); font-size: 0.95rem;">{{ prop.proposed_date|date:"F j, Y" }}</div>
+                                <div style="font-size: 0.8rem; color: var(--text-muted);">{{ prop.start_time|time:"g:i A" }} – {{ prop.end_time|time:"g:i A" }}</div>
+                            </div>
+                            <div>
+                                <div style="font-size: 0.725rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Venue & Audience</div>
+                                <div style="font-weight: 700; color: var(--text-primary); font-size: 0.95rem;">📍 {{ prop.venue }}</div>
+                                <div style="font-size: 0.8rem; color: var(--text-muted);">Capacity: {{ prop.expected_attendees }} attendees ({{ prop.intended_audience }})</div>
+                            </div>
+                            <div>
+                                <div style="font-size: 0.725rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Estimated Budget</div>
+                                <div style="font-weight: 800; color: #047857; font-size: 1.05rem;">₹{{ prop.estimated_budget }}</div>
+                                <div style="font-size: 0.8rem; color: var(--text-muted);">{{ prop.budget_breakdown|truncatewords:6|default:"Allocated Institutional Budget" }}</div>
+                            </div>
+                            <div>
+                                <div style="font-size: 0.725rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Category</div>
+                                <div style="font-weight: 700; color: var(--text-primary); font-size: 0.95rem;">{{ prop.category.name }}</div>
+                                <div style="font-size: 0.8rem; color: var(--text-muted);">{{ prop.speakers_guests|truncatewords:5|default:"Speakers on file" }}</div>
+                            </div>
+                        </div>
+
+                        <!-- Description & Objectives Summary -->
+                        <div style="margin-bottom: 1.5rem; font-size: 0.925rem; color: var(--text-secondary); line-height: 1.5;">
+                            <strong>Description:</strong> {{ prop.description|truncatewords:45 }}
+                            {% if prop.objectives %}
+                                <div style="margin-top: 0.4rem; font-size: 0.875rem; color: var(--text-muted);">
+                                    <strong>Objectives:</strong> {{ prop.objectives|truncatewords:30 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Decision Action Bar -->
+                        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--border-color); padding-top: 1.25rem;">
+                            <!-- Working Primary Approve Button -->
+                            <form method="POST" action="/hod/proposals/{{ prop.id }}/review/" onsubmit="return confirm('Approve event proposal \'{{ prop.title }}\'? This will authorize the event and automatically publish it on CampusPulse.');">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="approve">
+                                <button type="submit" class="btn btn-success" style="font-weight: 700; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.55rem 1.4rem;">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="20 6 9 17 4 12"></polyline>
+                                    </svg>
+                                    Approve Event
+                                </button>
+                            </form>
+
+                            <!-- Request Revision Trigger -->
+                            <button type="button" class="btn btn-secondary" onclick="toggleDecisionPanel('revision-box-{{ prop.id }}', 'reject-box-{{ prop.id }}');" style="font-weight: 600;">
+                                ✏️ Request Revision...
+                            </button>
+
+                            <!-- Reject Trigger -->
+                            <button type="button" class="btn btn-danger" onclick="toggleDecisionPanel('reject-box-{{ prop.id }}', 'revision-box-{{ prop.id }}');" style="font-weight: 600;">
+                                ✕ Reject...
+                            </button>
+                        </div>
+
+                        <!-- Collapsible Revision Form -->
+                        <div id="revision-box-{{ prop.id }}" style="display: none; background: #fffbeb; border: 1px solid #fde68a; border-radius: var(--radius-lg); padding: 1.25rem; margin-top: 1.25rem;">
+                            <form method="POST" action="/hod/proposals/{{ prop.id }}/review/">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="revision">
+                                <label class="form-label" for="revision-notes-{{ prop.id }}" style="font-weight: 700; color: #92400e;">
+                                    Actionable Revision Instructions for Coordinator *
+                                </label>
+                                <textarea id="revision-notes-{{ prop.id }}" name="reason" class="form-control" rows="3" required placeholder="Specify what adjustments to schedule, budget, venue, or safety must be made before this event can be approved..."></textarea>
+                                <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.75rem;">
+                                    <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('revision-box-{{ prop.id }}').style.display = 'none';">Cancel</button>
+                                    <button type="submit" class="btn btn-sm btn-primary" style="background: #d97706; border-color: #d97706;">Submit Revision Request</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Collapsible Rejection Form -->
+                        <div id="reject-box-{{ prop.id }}" style="display: none; background: #fef2f2; border: 1px solid #fecaca; border-radius: var(--radius-lg); padding: 1.25rem; margin-top: 1.25rem;">
+                            <form method="POST" action="/hod/proposals/{{ prop.id }}/review/">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="reject">
+                                <label class="form-label" for="reject-reason-{{ prop.id }}" style="font-weight: 700; color: #991b1b;">
+                                    Mandatory Rejection Justification *
+                                </label>
+                                <textarea id="reject-reason-{{ prop.id }}" name="reason" class="form-control" rows="3" required placeholder="Provide the institutional grounds for declining this proposal..."></textarea>
+                                <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.75rem;">
+                                    <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('reject-box-{{ prop.id }}').style.display = 'none';">Cancel</button>
+                                    <button type="submit" class="btn btn-sm btn-danger">Confirm Final Rejection</button>
+                                </div>
+                            </form>
+                        </div>
+
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Tabular List of All / Filtered Proposals -->
+        <div class="card" style="border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--shadow-sm);">
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+                    <thead>
+                        <tr style="background: var(--bg-subtle); border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.775rem; text-transform: uppercase; font-weight: 700;">
+                            <th style="padding: 1rem 1.25rem;">Proposal Title</th>
+                            <th style="padding: 1rem 1.25rem;">Coordinator</th>
+                            <th style="padding: 1rem 1.25rem;">Date & Venue</th>
+                            <th style="padding: 1rem 1.25rem;">Budget</th>
+                            <th style="padding: 1rem 1.25rem;">Status</th>
+                            <th style="padding: 1rem 1.25rem; text-align: right;">Decisions / Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for prop in proposals %}
+                            <tr style="border-bottom: 1px solid var(--border-color);">
+                                <td style="padding: 1rem 1.25rem;">
+                                    <div style="font-weight: 700; color: var(--text-primary);">
+                                        <a href="/hod/proposals/{{ prop.id }}/review/" style="color: inherit; text-decoration: none;">
+                                            {{ prop.title }}
+                                        </a>
+                                    </div>
+                                    <div style="font-size: 0.775rem; color: var(--text-muted); margin-top: 0.15rem;">
+                                        ID #{{ prop.id }} • {{ prop.department.code }} • Submitted {{ prop.submitted_at|date:"M j, Y" }}
+                                    </div>
+                                </td>
+                                <td style="padding: 1rem 1.25rem;">
+                                    <div style="font-weight: 600; color: var(--text-primary);">
+                                        {{ prop.coordinator.get_full_name|default:prop.coordinator.username }}
+                                    </div>
+                                    <div style="font-size: 0.775rem; color: var(--text-muted);">
+                                        {{ prop.organizing_club|default:prop.coordinator.email }}
+                                    </div>
+                                </td>
+                                <td style="padding: 1rem 1.25rem;">
+                                    <div style="font-weight: 500; color: var(--text-primary);">
+                                        {{ prop.proposed_date|date:"M j, Y" }}
+                                    </div>
+                                    <div style="font-size: 0.775rem; color: var(--text-muted);">
+                                        📍 {{ prop.venue }} ({{ prop.expected_attendees }} cap)
+                                    </div>
+                                </td>
+                                <td style="padding: 1rem 1.25rem;">
+                                    <span style="font-weight: 600; color: var(--text-primary);">₹{{ prop.estimated_budget }}</span>
+                                </td>
+                                <td style="padding: 1rem 1.25rem;">
+                                    {% if prop.status == 'SUBMITTED' %}
+                                        <span class="badge" style="background: #dbeafe; color: #1e40af; font-weight: 700;">Awaiting HOD Decision</span>
+                                    {% elif prop.status == 'APPROVED' %}
+                                        <span class="badge badge-success">Approved ✓</span>
+                                    {% elif prop.status == 'REVISION_REQUESTED' %}
+                                        <span class="badge" style="background: #fef3c7; color: #92400e;">Revision Requested</span>
+                                    {% elif prop.status == 'REJECTED' %}
+                                        <span class="badge" style="background: #fee2e2; color: #991b1b;">Rejected ✕</span>
+                                    {% else %}
+                                        <span class="badge">{{ prop.get_status_display }}</span>
+                                    {% endif %}
+                                </td>
+                                <td style="padding: 1rem 1.25rem; text-align: right;">
+                                    <div style="display: flex; gap: 0.35rem; justify-content: flex-end; align-items: center; flex-wrap: wrap;">
+                                        {% if prop.status in 'SUBMITTED,UNDER_REVIEW,RESUBMITTED' %}
+                                            <form method="POST" action="/hod/proposals/{{ prop.id }}/review/" onsubmit="return confirm('Approve \'{{ prop.title }}\'?');" style="margin: 0;">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="action" value="approve">
+                                                <button type="submit" class="btn btn-sm btn-success" style="font-weight: 700;" title="Approve this proposal">
+                                                    ✓ Approve
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                        {% if prop.status == 'APPROVED' and prop.event %}
+                                            <a href="/events/{{ prop.event.id }}/" class="btn btn-sm btn-primary" title="View live event">
+                                                Live Event
+                                            </a>
+                                        {% endif %}
+                                        <a href="/coordinator/proposals/{{ prop.id }}/docx/" class="btn btn-sm btn-secondary" title="Download Word DOCX">
+                                            DOCX
+                                        </a>
+                                        <a href="/hod/proposals/{{ prop.id }}/review/" class="btn btn-sm btn-outline">
+                                            Review →
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+
+</div>
+
+<script>
+function toggleDecisionPanel(showId, hideId) {
+    var showEl = document.getElementById(showId);
+    var hideEl = document.getElementById(hideId);
+    if (hideEl) hideEl.style.display = 'none';
+    if (showEl) {
+        showEl.style.display = (showEl.style.display === 'block') ? 'none' : 'block';
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,230 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container container-narrow" style="padding-top: 2.5rem; padding-bottom: 5rem;">
+
+    <nav style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        <a href="/manager/dashboard/" style="color: inherit;">Manager Hub</a>
+        <span>›</span>
+        <span style="color: var(--text-primary); font-weight: 500;">Create Event</span>
+    </nav>
+
+    <!-- AI Event Creator Assistant Box -->
+    <div style="background: linear-gradient(135deg, #ffffff 0%, var(--primary-subtle) 100%); border: 1px solid var(--primary-light); border-radius: var(--radius-xl); padding: 1.5rem 2rem; margin-bottom: 2.5rem; box-shadow: var(--shadow-sm);">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem;">
+            <div style="font-weight: 800; font-size: 1.05rem; color: var(--primary); display: flex; align-items: center; gap: 0.4rem;">
+                <span>✨</span> AI-Assisted Event Details Generator (Gemini Powered)
+            </div>
+            <span class="badge badge-info" style="font-size: 0.7rem;">Optional Assistant</span>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+            Enter a short concept or rough notes. Gemini will suggest a title, summary, detailed description, FAQs, and requirements. All generated content is editable and must be reviewed before publishing.
+        </p>
+
+        <div style="display: flex; gap: 0.75rem;">
+            <input type="text" id="ai-idea-input" class="form-control" placeholder="e.g. 24-hour web3 and health tech hackathon with mentorship and pizza..." style="background: #ffffff;">
+            <button type="button" id="btn-ai-suggest-event" class="btn btn-primary" style="white-space: nowrap;">
+                ✨ Suggest Details with Gemini AI
+            </button>
+        </div>
+    </div>
+
+    <!-- Duplicate Event Warnings Box -->
+    {% if similarity_warnings %}
+        <div class="card" style="border: 2px solid var(--warning); background: var(--warning-light); margin-bottom: 2.5rem;">
+            <div class="card-body">
+                <div style="display: flex; align-items: center; gap: 0.5rem; color: #92400e; font-weight: 800; font-size: 1.15rem; margin-bottom: 0.5rem;">
+                    <span>⚠️</span> Schedule Conflict & Similarity Warnings Detected
+                </div>
+                <p style="font-size: 0.875rem; color: #92400e; margin-bottom: 1.25rem;">
+                    Our duplicate detection engine spotted potential venue collisions or high similarity with existing active events. Review the evidence below. You can edit your event or choose to proceed anyway.
+                </p>
+
+                <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.5rem;">
+                    {% for w in similarity_warnings %}
+                        <div style="background: #ffffff; border: 1px solid rgba(217, 119, 6, 0.4); border-radius: var(--radius-md); padding: 0.85rem 1.15rem;">
+                            <div style="font-weight: 700; font-size: 0.925rem; color: #b45309; margin-bottom: 0.25rem;">
+                                {{ w.title }}
+                            </div>
+                            <div style="font-size: 0.85rem; color: var(--text-primary); line-height: 1.4;">
+                                {{ w.message }}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div style="background: #ffffff; padding: 1rem; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: space-between;">
+                    <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; color: #92400e; cursor: pointer;">
+                        <input type="checkbox" id="confirm-override-checkbox" onchange="document.getElementById('override-hidden-input').value = this.checked ? '1' : '0'">
+                        I have reviewed these conflicts and wish to proceed anyway
+                    </label>
+                    <button type="button" class="btn btn-warning" onclick="if(document.getElementById('confirm-override-checkbox').checked) { document.getElementById('create-event-form').submit(); } else { alert('Please check the confirmation box first.'); }">
+                        Proceed with Event Creation
+                    </button>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-header-title">Event Specifications</h2>
+        </div>
+
+        <div class="card-body">
+            {% if error %}
+                <div class="alert alert-error" role="alert">
+                    <span>✕</span>
+                    <div>{{ error }}</div>
+                </div>
+            {% endif %}
+
+            <form action="" method="POST" id="create-event-form" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="confirm_duplicate_override" id="override-hidden-input" value="0">
+
+                <div class="form-group">
+                    <label class="form-label" for="event-title">Event Title</label>
+                    <input type="text" id="event-title" name="title" class="form-control" placeholder="e.g. Annual Autonomous Robotics Hackathon 2026" value="{{ title }}" required>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label" for="event-category">Category</label>
+                        <select id="event-category" name="category_id" class="form-select">
+                            {% for cat in categories %}
+                                <option value="{{ cat.id }}" data-slug="{{ cat.slug }}" {% if category_id == cat.id %}selected{% endif %}>
+                                    {{ cat.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="event-capacity">Total Capacity (Spots)</label>
+                        <input type="number" id="event-capacity" name="capacity" class="form-control" min="1" max="5000" value="{{ capacity }}" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="event-summary">Short Summary (BookMyShow Card Teaser)</label>
+                    <input type="text" id="event-summary" name="summary" class="form-control" placeholder="1-2 sentences summarizing the core highlight" value="{{ summary }}" required>
+                    <div class="form-hint">Displayed directly on event cards and discovery previews.</div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="event-description">Full Event Description</label>
+                    <textarea id="event-description" name="description" class="form-control form-textarea" style="min-height: 160px;" placeholder="Full event schedule, learning objectives, keynote guests, and activities..." required>{{ description }}</textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="cover_image">Cover Image (Optional)</label>
+                    <input type="file" id="cover_image" name="cover_image" class="form-control" accept="image/jpeg,image/png,image/webp">
+                    <div class="form-hint">Supported formats: JPG, PNG, WebP (Max 5MB)</div>
+                </div>
+
+                <!-- Schedule & Timelines -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label" for="event-start">Start Date & Time</label>
+                        <input type="datetime-local" id="event-start" name="start_time" class="form-control" value="{{ start_time }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="event-end">End Date & Time</label>
+                        <input type="datetime-local" id="event-end" name="end_time" class="form-control" value="{{ end_time }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="event-deadline">RSVP Deadline</label>
+                        <input type="datetime-local" id="event-deadline" name="registration_deadline" class="form-control" value="{{ registration_deadline }}" required>
+                    </div>
+                </div>
+
+                <!-- Venue & Map -->
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label" for="event-venue">Venue / Campus Location</label>
+                        <input type="text" id="event-venue" name="venue" class="form-control" placeholder="e.g. Grand Auditorium, Hall B" value="{{ venue }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="event-map">Google Maps / Campus Map URL</label>
+                        <input type="url" id="event-map" name="map_link" class="form-control" placeholder="https://maps.google.com/?q=..." value="{{ map_link }}">
+                    </div>
+                </div>
+
+                <!-- Eligibility & Materials -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label" for="event-eligibility">Student Eligibility</label>
+                        <input type="text" id="event-eligibility" name="eligibility" class="form-control" placeholder="e.g. Open to all students, or 2nd/3rd year CSE" value="{{ eligibility }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="event-required-materials">Required Gear / Materials</label>
+                        <input type="text" id="event-required-materials" name="required_materials" class="form-control" placeholder="e.g. Personal laptop with VS Code, Student ID" value="{{ required_materials }}">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="event-tags">Search Tags (Comma-Separated)</label>
+                    <input type="text" id="event-tags" name="tags" class="form-control" placeholder="e.g. ai, python, robotics, beginners" value="{{ tags }}">
+                </div>
+
+                <!-- Initial FAQs Builder -->
+                <div style="margin-top: 1.5rem; margin-bottom: 2rem;">
+                    <div style="display: space-between; align-items: center; margin-bottom: 0.75rem; display: flex; justify-content: space-between;">
+                        <label class="form-label" style="margin-bottom: 0;">Frequently Asked Questions (FAQs)</label>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="addFaqRow()">+ Add FAQ Question</button>
+                    </div>
+                    <div id="faqs-container" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                        <div class="faq-row" style="background: var(--bg-subtle); border-radius: var(--radius-md); padding: 0.85rem;">
+                            <input type="text" name="faq_question[]" class="form-control" placeholder="Question: e.g. Do I need a team beforehand?" style="margin-bottom: 0.4rem;">
+                            <textarea name="faq_answer[]" class="form-control" placeholder="Answer: e.g. No, matchmaking will be held on Friday afternoon." style="min-height: 60px;"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Status Selector & Submission -->
+                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <label style="font-weight: 600; font-size: 0.875rem;">Status:</label>
+                        <label style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.875rem; cursor: pointer;">
+                            <input type="radio" name="status" value="PUBLISHED" {% if status == 'PUBLISHED' or not status %}checked{% endif %}>
+                            <strong>Publish Immediately</strong>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.875rem; cursor: pointer;">
+                            <input type="radio" name="status" value="DRAFT" {% if status == 'DRAFT' %}checked{% endif %}>
+                            Save as Draft
+                        </label>
+                    </div>
+
+                    <div style="display: flex; gap: 0.75rem;">
+                        <a href="/manager/dashboard/" class="btn btn-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">Save & Continue</button>
+                    </div>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<script>
+function addFaqRow() {
+    const container = document.getElementById('faqs-container');
+    const row = document.createElement('div');
+    row.className = 'faq-row';
+    row.style = 'background: var(--bg-subtle); border-radius: var(--radius-md); padding: 0.85rem; position: relative;';
+    row.innerHTML = `
+        <button type="button" onclick="this.parentElement.remove()" style="position:absolute;top:0.5rem;right:0.5rem;background:transparent;border:none;color:#dc2626;cursor:pointer;font-weight:bold;">✕</button>
+        <input type="text" name="faq_question[]" class="form-control" placeholder="Question" style="margin-bottom: 0.4rem; padding-right: 2rem;">
+        <textarea name="faq_answer[]" class="form-control" placeholder="Answer" style="min-height: 60px;"></textarea>
+    `;
+    container.appendChild(row);
+}
+</script>
+{% endblock %}

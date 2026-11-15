@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container container-narrow" style="padding-top: 2.5rem; padding-bottom: 5rem;">
+
+    <nav style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        <a href="/manager/dashboard/" style="color: inherit;">Manager Hub</a>
+        <span>›</span>
+        <a href="/events/{{ event.slug }}/" style="color: inherit;">{{ event.title }}</a>
+        <span>›</span>
+        <span style="color: var(--text-primary); font-weight: 500;">Retrospective</span>
+    </nav>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <h1 style="font-size: 1.75rem; font-weight: 800; color: var(--text-primary);">
+                Post-Event Retrospective Report
+            </h1>
+            <p style="font-size: 0.9rem; color: var(--text-secondary);">
+                Event: <strong>{{ event.title }}</strong>
+            </p>
+        </div>
+        <a href="/events/{{ event.slug }}/" class="btn btn-secondary">
+            View Public Event Page →
+        </a>
+    </div>
+
+    <!-- Verified Database Attendance Summary Box -->
+    <div class="card" style="margin-bottom: 2rem; background: var(--bg-surface); border-left: 4px solid var(--success);">
+        <div class="card-body">
+            <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: var(--success); margin-bottom: 0.5rem;">
+                ✓ Verified Database Metrics (Source of Truth)
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; text-align: center;">
+                <div style="background: var(--bg-subtle); padding: 1rem; border-radius: var(--radius-md);">
+                    <div style="font-size: 1.6rem; font-weight: 800; color: var(--text-primary);">{{ total_rsvps }}</div>
+                    <div style="font-size: 0.775rem; color: var(--text-muted); text-transform: uppercase;">Total Registrations</div>
+                </div>
+                <div style="background: var(--bg-subtle); padding: 1rem; border-radius: var(--radius-md);">
+                    <div style="font-size: 1.6rem; font-weight: 800; color: var(--success);">{{ total_attended }}</div>
+                    <div style="font-size: 0.775rem; color: var(--text-muted); text-transform: uppercase;">Attended (Checked In)</div>
+                </div>
+                <div style="background: var(--bg-subtle); padding: 1rem; border-radius: var(--radius-md);">
+                    <div style="font-size: 1.6rem; font-weight: 800; color: var(--primary);">{{ turnout_pct }}%</div>
+                    <div style="font-size: 0.775rem; color: var(--text-muted); text-transform: uppercase;">Official Turnout</div>
+                </div>
+            </div>
+            <div style="font-size: 0.775rem; color: var(--text-muted); margin-top: 0.75rem;">
+                * Numeric figures are derived directly from real database check-in records and will be displayed alongside this retrospective.
+            </div>
+        </div>
+    </div>
+
+    <!-- Retrospective Form -->
+    <div class="card">
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <h2 class="card-header-title">Retrospective Content</h2>
+            <button type="button" id="btn-polish-retro" class="btn btn-sm btn-outline">
+                ✨ Polish with Gemini AI
+            </button>
+        </div>
+
+        <div class="card-body">
+            <form action="" method="POST" id="retro-form">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label class="form-label" for="overview">Executive Overview</label>
+                    <textarea id="overview" name="overview" class="form-control form-textarea" placeholder="High-level narrative of how the event unfolded..." required>{{ retrospective.overview|default:'' }}</textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="outcomes">Key Outcomes & Deliverables</label>
+                    <textarea id="outcomes" name="outcomes" class="form-control form-textarea" placeholder="What projects were built? What research, interviews, or awards resulted?">{{ retrospective.outcomes|default:'' }}</textarea>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
+                    <div class="form-group">
+                        <label class="form-label" for="what_went_well">What Went Well (Highlights)</label>
+                        <textarea id="what_went_well" name="what_went_well" class="form-control form-textarea" placeholder="Top successes, student feedback, flawless logistical aspects...">{{ retrospective.what_went_well|default:'' }}</textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="challenges">Challenges Encountered</label>
+                        <textarea id="challenges" name="challenges" class="form-control form-textarea" placeholder="Bottlenecks, scheduling delays, room capacity, equipment issues...">{{ retrospective.challenges|default:'' }}</textarea>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
+                    <div class="form-group">
+                        <label class="form-label" for="lessons_learned">Lessons Learned</label>
+                        <textarea id="lessons_learned" name="lessons_learned" class="form-control form-textarea" placeholder="Core takeaways for organizing team...">{{ retrospective.lessons_learned|default:'' }}</textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="recommendations">Actionable Recommendations</label>
+                        <textarea id="recommendations" name="recommendations" class="form-control form-textarea" placeholder="Advice for the organizers of future iterations...">{{ retrospective.recommendations|default:'' }}</textarea>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 1.5rem; margin-top: 1rem;">
+                    <label style="display: flex; align-items: center; gap: 0.5rem; font-weight: 600; font-size: 0.95rem; cursor: pointer;">
+                        <input type="checkbox" name="is_published" value="1" {% if retrospective.is_published %}checked{% endif %}>
+                        Publish to Public Event Page (Visible to Students)
+                    </label>
+
+                    <div style="display: flex; gap: 0.75rem;">
+                        <a href="/manager/dashboard/" class="btn btn-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">Save Retrospective</button>
+                    </div>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<script>
+document.getElementById('btn-polish-retro')?.addEventListener('click', async function() {
+    const btn = this;
+    const draft = {
+        overview: document.getElementById('overview').value,
+        outcomes: document.getElementById('outcomes').value,
+        what_went_well: document.getElementById('what_went_well').value,
+        challenges: document.getElementById('challenges').value,
+        lessons_learned: document.getElementById('lessons_learned').value,
+        recommendations: document.getElementById('recommendations').value
+    };
+
+    if (!draft.overview && !draft.what_went_well) {
+        showToast('Please type some rough notes first before polishing.', 'warning');
+        return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Polishing with AI...';
+
+    try {
+        const res = await fetch(`${window.CP_BASE_URL}/api/ai-retro-polish.php`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': window.CP_CSRF_TOKEN
+            },
+            body: JSON.stringify({ draft: draft })
+        });
+        const data = await res.json();
+        btn.disabled = false;
+        btn.textContent = '✨ Polish with Gemini AI';
+
+        if (data.success && data.polished) {
+            const p = data.polished;
+            if (p.overview) document.getElementById('overview').value = p.overview;
+            if (p.outcomes) document.getElementById('outcomes').value = p.outcomes;
+            if (p.what_went_well) document.getElementById('what_went_well').value = p.what_went_well;
+            if (p.challenges) document.getElementById('challenges').value = p.challenges;
+            if (p.lessons_learned) document.getElementById('lessons_learned').value = p.lessons_learned;
+            if (p.recommendations) document.getElementById('recommendations').value = p.recommendations;
+            showToast('Retrospective polished! Review the changes before saving.', 'success');
+        } else {
+            showToast(data.error || 'Gemini AI not configured or unavailable.', 'error');
+        }
+    } catch(err) {
+        btn.disabled = false;
+        btn.textContent = '✨ Polish with Gemini AI';
+        showToast('Network error while requesting AI polish.', 'error');
+    }
+});
+</script>
+{% endblock %}

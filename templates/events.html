@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="padding-top: 2.5rem; padding-bottom: 4rem;">
+
+    <!-- Natural Language AI Search Box -->
+    <div style="background: linear-gradient(135deg, #ffffff 0%, var(--primary-subtle) 100%); border: 1px solid var(--primary-light); border-radius: var(--radius-xl); padding: 1.5rem 2rem; margin-bottom: 2.5rem; box-shadow: var(--shadow-sm);">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
+            <div style="font-weight: 700; font-size: 1rem; color: var(--primary); display: flex; align-items: center; gap: 0.4rem;">
+                <span>✨</span> Natural-Language Event Search (Gemini Powered)
+            </div>
+            <div style="font-size: 0.775rem; color: var(--text-muted);">
+                E.g. "Find technical workshops next week" or "Show hackathons for first-year students"
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem;">
+            <input type="text" id="nl-search-input" class="form-control" placeholder="Ask in plain English: 'Find coding hackathons this month' or 'Show cultural concerts'..." style="background: #ffffff;">
+            <button type="button" id="btn-nl-search" class="btn btn-primary" style="white-space: nowrap;">
+                ✨ AI Search
+            </button>
+        </div>
+    </div>
+
+    <!-- Filter Form Bar -->
+    <form action="/events/" method="GET" id="event-filter-form" style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 2rem; box-shadow: var(--shadow-xs);">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) auto; gap: 1rem; align-items: flex-end;">
+            
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="filter-q">Keyword Search</label>
+                <input type="text" id="filter-q" name="q" class="form-control" placeholder="Title, topic, tags..." value="{{ search_query }}">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="filter-category">Category</label>
+                <select id="filter-category" name="category" class="form-select">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.slug }}" {% if selected_category == cat.slug %}selected{% endif %}>
+                            {{ cat.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="filter-date">Date Range</label>
+                <select id="filter-date" name="date_filter" class="form-select">
+                    <option value="upcoming" {% if selected_date_filter == 'upcoming' %}selected{% endif %}>All Upcoming</option>
+                    <option value="today" {% if selected_date_filter == 'today' %}selected{% endif %}>Today</option>
+                    <option value="this_week" {% if selected_date_filter == 'this_week' %}selected{% endif %}>This Week</option>
+                    <option value="next_week" {% if selected_date_filter == 'next_week' %}selected{% endif %}>Next Week</option>
+                    <option value="this_month" {% if selected_date_filter == 'this_month' %}selected{% endif %}>This Month</option>
+                    <option value="all" {% if selected_date_filter == 'all' %}selected{% endif %}>Any Time</option>
+                </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="filter-status">Event Status</label>
+                <select id="filter-status" name="status" class="form-select">
+                    <option value="PUBLISHED" {% if selected_status == 'PUBLISHED' %}selected{% endif %}>Active / Open</option>
+                    <option value="COMPLETED" {% if selected_status == 'COMPLETED' %}selected{% endif %}>Completed</option>
+                    <option value="ALL" {% if selected_status == 'ALL' %}selected{% endif %}>All Statuses</option>
+                </select>
+            </div>
+
+            <div style="display: flex; gap: 0.5rem;">
+                <button type="submit" class="btn btn-primary">Filter</button>
+                <a href="/events/" class="btn btn-secondary" title="Clear Filters">Reset</a>
+            </div>
+
+        </div>
+    </form>
+
+    <!-- Results Header -->
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem;">
+        <h2 style="font-size: 1.25rem; font-weight: 700;">
+            Found {{ events|length }} {% if events|length == 1 %}Event{% else %}Events{% endif %}
+            {% if search_query %}
+                matching "<span style="color: var(--primary);">{{ search_query }}</span>"
+            {% endif %}
+        </h2>
+    </div>
+
+    <!-- Event Cards Grid -->
+    {% if not events %}
+        <div class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <h3 class="empty-title">No events matched your search</h3>
+            <p class="empty-desc">Try loosening your keyword search, selecting a broader category, or resetting filters.</p>
+            <a href="/events/" class="btn btn-primary">Clear All Filters</a>
+        </div>
+    {% else %}
+        <div class="events-grid">
+            {% for event in events %}
+                <article class="event-card">
+                    <div class="card-cover">
+                        <span class="card-badge-category" style="color: {{ event.category.color }};">
+                            <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;"></span>
+                            {{ event.category.name }}
+                        </span>
+
+                        <button type="button" class="card-bookmark-btn btn-bookmark-toggle {% if event.id in user_bookmarks %}saved{% endif %}" data-event-id="{{ event.id }}" title="Save Event">
+                            ♥
+                        </button>
+
+                        <div style="width: 100%; height: 100%; background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%); display: flex; align-items: center; justify-content: center; color: #475569; font-weight: 700; font-size: 1.1rem; padding: 1.25rem; text-align: center;">
+                            {{ event.title }}
+                        </div>
+                    </div>
+
+                    <div class="card-body">
+                        {% if event.status == 'COMPLETED' %}
+                            <div style="margin-bottom: 0.4rem;">
+                                <span class="badge badge-success" style="font-size: 0.725rem;">✓ Completed Event</span>
+                            </div>
+                        {% endif %}
+
+                        <div class="card-date">
+                            📅 {{ event.start_time|date:"M j, Y • g:i A" }}
+                        </div>
+
+                        <h3 class="card-title">
+                            <a href="/events/{{ event.slug }}/" style="color: inherit;">
+                                {{ event.title }}
+                            </a>
+                        </h3>
+
+                        <p class="card-summary">
+                            {{ event.summary }}
+                        </p>
+
+                        <div class="card-meta">
+                            <div class="meta-venue">
+                                📍 {{ event.venue }}
+                            </div>
+
+                            <div>
+                                <div class="meta-capacity">
+                                    <span>{{ event.rsvp_count }} registered</span>
+                                    {% if event.status != 'COMPLETED' %}
+                                        <span class="spots-badge {% if event.spots_left <= 5 %}full{% endif %}">
+                                            {% if event.spots_left > 0 %}{{ event.spots_left }} spots left{% else %}Event Full{% endif %}
+                                        </span>
+                                    {% else %}
+                                        <span class="badge badge-neutral" style="font-size: 0.7rem;">Concluded</span>
+                                    {% endif %}
+                                </div>
+                                <div class="capacity-bar">
+                                    <div class="capacity-fill" style="width: {% widthratio event.rsvp_count event.capacity 100 %}%;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 1rem;">
+                            <a href="/events/{{ event.slug }}/" class="btn btn-sm btn-primary btn-block">
+                                {% if event.status == 'COMPLETED' %}View Retrospective & Gallery{% else %}View Details & RSVP{% endif %}
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/ai-assistant.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container container-narrow" style="padding-top: 3rem; padding-bottom: 4rem;">
+    <div class="card" style="max-width: 600px; margin: 0 auto; box-shadow: var(--shadow-lg);">
+        <div class="card-header" style="text-align: center; display: block; padding: 2rem 2rem 1.25rem;">
+            <div class="brand-icon" style="margin: 0 auto 1rem; width: 44px; height: 44px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 24px; height: 24px;">
+                    <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                </svg>
+            </div>
+            <h2 class="card-header-title" style="font-size: 1.5rem; margin-bottom: 0.35rem;">Join CampusPulse</h2>
+            <p style="font-size: 0.875rem; color: var(--text-secondary);">Direct account creation for students and event organizers</p>
+        </div>
+
+        <div class="card-body" style="padding: 1.75rem 2rem 2rem;">
+            {% if error %}
+                <div class="alert alert-error" role="alert" style="margin-bottom: 1.5rem;">
+                    <span>✕</span>
+                    <div>{{ error }}</div>
+                </div>
+            {% endif %}
+
+            <form action="/register/" method="POST" id="registration-form">
+                {% csrf_token %}
+
+                <!-- Role Selector -->
+                <div class="form-group">
+                    <label class="form-label">Select Your Account Role</label>
+                    <div class="role-selector-grid">
+                        <label class="role-card-label {% if role == 'STUDENT' %}selected{% endif %}">
+                            <input type="radio" name="role" value="STUDENT" {% if role == 'STUDENT' %}checked{% endif %} onchange="toggleRoleFields('STUDENT')">
+                            <div class="role-title">
+                                🎓 Student
+                            </div>
+                            <div class="role-desc">
+                                Discover campus events, RSVP, scan attendance QR codes, and submit verified reviews.
+                            </div>
+                        </label>
+
+                        <label class="role-card-label {% if role == 'EVENT_MANAGER' %}selected{% endif %}">
+                            <input type="radio" name="role" value="EVENT_MANAGER" {% if role == 'EVENT_MANAGER' %}checked{% endif %} onchange="toggleRoleFields('EVENT_MANAGER')">
+                            <div class="role-title">
+                                📋 Event Manager
+                            </div>
+                            <div class="role-desc">
+                                Create and publish events, host 10s rotating QR attendance, export Excel reports.
+                            </div>
+                        </label>
+                    </div>
+                    <div class="form-hint" style="font-size: 0.775rem;">
+                        Note: In this local demonstration, event manager accounts are activated immediately without admin approval.
+                    </div>
+                </div>
+
+                <!-- Account Credentials -->
+                <div class="form-group">
+                    <label class="form-label" for="full_name">Full Name</label>
+                    <input type="text" id="full_name" name="full_name" class="form-control" placeholder="Alex Rivera or Dr. Sarah Jenkins" value="{{ full_name }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="email">Campus Email Address</label>
+                    <input type="email" id="email" name="email" class="form-control" placeholder="username@campus.edu" value="{{ email }}" required>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label" for="password">Password</label>
+                        <input type="password" id="password" name="password" class="form-control" placeholder="Min 6 characters" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="password_confirm">Confirm Password</label>
+                        <input type="password" id="password_confirm" name="password_confirm" class="form-control" placeholder="Re-enter password" required>
+                    </div>
+                </div>
+
+                <!-- Student-Specific Fields -->
+                <div id="student-specific-fields" style="{% if role == 'EVENT_MANAGER' %}display: none;{% endif %}">
+                    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1rem;">
+                        <div class="form-group">
+                            <label class="form-label" for="department">Department / Major</label>
+                            <input type="text" id="department" name="department" class="form-control" placeholder="e.g. Computer Science, Mechanical Eng" value="{{ department }}">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="year_of_study">Year of Study</label>
+                            <select id="year_of_study" name="year_of_study" class="form-select">
+                                <option value="1" {% if year_of_study == 1 %}selected{% endif %}>1st Year</option>
+                                <option value="2" {% if year_of_study == 2 %}selected{% endif %}>2nd Year</option>
+                                <option value="3" {% if year_of_study == 3 %}selected{% endif %}>3rd Year</option>
+                                <option value="4" {% if year_of_study == 4 %}selected{% endif %}>4th Year</option>
+                                <option value="5" {% if year_of_study == 5 %}selected{% endif %}>Graduate</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="student_id">Student ID / Roll Number (Optional)</label>
+                        <input type="text" id="student_id" name="student_id" class="form-control" placeholder="e.g. CS-2023-042" value="{{ student_id }}">
+                    </div>
+
+                    <!-- Interest Category Chips for Recommendations -->
+                    {% if categories %}
+                        <div class="form-group">
+                            <label class="form-label">Event Interests (Powers your personalized recommendations)</label>
+                            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem;">
+                                {% for cat in categories %}
+                                    <label style="cursor: pointer;">
+                                        <input type="checkbox" name="interests" value="{{ cat.slug }}" style="display: none;" onchange="this.parentElement.classList.toggle('active', this.checked)">
+                                        <span class="category-chip" style="user-select: none;">
+                                            # {{ cat.name }}
+                                        </span>
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Manager Specific Notice -->
+                <div id="manager-specific-fields" style="{% if role == 'STUDENT' %}display: none;{% endif %}">
+                    <div class="form-group">
+                        <label class="form-label" for="mgr_department">Organizing Department / Club Name</label>
+                        <input type="text" id="mgr_department" name="department" class="form-control" placeholder="e.g. Department of CSE / Robotics Club" value="{{ department }}">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1.5rem; padding: 0.85rem;">
+                    Complete Registration & Enter
+                </button>
+            </form>
+        </div>
+
+        <div class="card-footer" style="text-align: center; padding: 1.25rem; font-size: 0.875rem;">
+            Already have an account? 
+            <a href="/login/" style="font-weight: 600;">Sign in directly</a>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleRoleFields(role) {
+    const studentFields = document.getElementById('student-specific-fields');
+    const managerFields = document.getElementById('manager-specific-fields');
+    const labels = document.querySelectorAll('.role-card-label');
+
+    labels.forEach(l => l.classList.remove('selected'));
+    if (role === 'STUDENT') {
+        studentFields.style.display = 'block';
+        managerFields.style.display = 'none';
+        labels[0].classList.add('selected');
+    } else {
+        studentFields.style.display = 'none';
+        managerFields.style.display = 'block';
+        labels[1].classList.add('selected');
+    }
+}
+</script>
+{% endblock %}

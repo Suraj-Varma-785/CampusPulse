@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="padding-top: 2.5rem; padding-bottom: 5rem;">
+
+    <!-- Breadcrumb & Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                <span class="badge badge-success">Verified Credentials</span>
+            </div>
+            <h1 style="font-size: 2rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+                My Attendance Certificates
+            </h1>
+            <p style="font-size: 0.95rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">
+                Official certificates awarded for verified attendance at completed CampusPulse events.
+            </p>
+        </div>
+        <div>
+            <a href="/events/" class="btn btn-outline">
+                Browse Campus Events →
+            </a>
+        </div>
+    </div>
+
+    <!-- Certificate Grid -->
+    {% if not certificates %}
+        <div class="card" style="padding: 4rem 1.5rem; text-align: center; border-radius: var(--radius-xl); box-shadow: var(--shadow-sm);">
+            <div style="font-size: 3rem; margin-bottom: 0.75rem;">🎓</div>
+            <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.5rem;">No Certificates Earned Yet</h3>
+            <p style="font-size: 0.95rem; color: var(--text-muted); max-width: 500px; margin: 0 auto 1.5rem auto;">
+                Certificates are automatically generated and awarded when event organizers conclude events where your attendance was verified by QR code or manual PIN.
+            </p>
+            <a href="/events/" class="btn btn-primary">
+                Discover Upcoming Events
+            </a>
+        </div>
+    {% else %}
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem;">
+            {% for cert in certificates %}
+                <div class="card" style="border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); display: flex; flex-direction: column; transition: transform 0.15s ease, box-shadow 0.15s ease;">
+                    <!-- Card Top Accent -->
+                    <div style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); padding: 1.5rem; color: #ffffff;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                            <span style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9; font-weight: 700;">Official Certificate</span>
+                            <span style="font-size: 1.25rem;">🎓</span>
+                        </div>
+                        <h3 style="font-size: 1.2rem; font-weight: 800; line-height: 1.3; margin: 0 0 0.5rem 0;">
+                            {{ cert.event.title }}
+                        </h3>
+                        <div style="font-size: 0.8rem; opacity: 0.85;">
+                            Issued: {{ cert.issue_date|date:"F j, Y" }}
+                        </div>
+                    </div>
+
+                    <!-- Card Body -->
+                    <div style="padding: 1.5rem; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+                        <div style="margin-bottom: 1.25rem;">
+                            <div style="font-size: 0.775rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 0.2rem;">Awarded To</div>
+                            <div style="font-weight: 700; font-size: 1rem; color: var(--text-primary); margin-bottom: 0.75rem;">
+                                {{ cert.student.get_full_name|default:cert.student.username }}
+                            </div>
+
+                            <div style="font-size: 0.775rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 0.2rem;">Organized By</div>
+                            <div style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 0.75rem;">
+                                {{ cert.organizer_name }}
+                            </div>
+
+                            <div style="font-size: 0.75rem; color: var(--text-muted); font-family: monospace;">
+                                CERT ID: {{ cert.certificate_id }}
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div style="display: flex; gap: 0.5rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                            <a href="/student/certificates/{{ cert.id }}/" class="btn btn-outline btn-sm" style="flex: 1; text-align: center; font-weight: 600;">
+                                👁 View Web
+                            </a>
+                            <a href="/student/certificates/{{ cert.id }}/pdf/" class="btn btn-primary btn-sm" style="flex: 1; text-align: center; font-weight: 600;">
+                                📥 Download PDF
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

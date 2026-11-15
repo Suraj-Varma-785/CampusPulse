@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem; padding-bottom: 4rem;">
+
+    <!-- Header & Action -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                <span class="badge badge-primary">Event Coordinator Portal</span>
+                {% if request.user.department_ref %}
+                    <span class="badge" style="background: #f1f5f9; color: #475569;">{{ request.user.department_ref.code }} — {{ request.user.department_ref.name }}</span>
+                {% endif %}
+            </div>
+            <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+                Event Proposals & Approvals
+            </h1>
+            <p style="font-size: 0.95rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">
+                Create event proposals, generate formal DOCX reports, and submit them to your Head of Department (HOD) for prior approval.
+            </p>
+        </div>
+        <div style="display: flex; gap: 0.75rem;">
+            <a href="/calendar/" class="btn btn-outline" style="display: flex; align-items: center; gap: 0.4rem; font-weight: 600;">
+                📅 Calendar
+            </a>
+            <a href="/coordinator/proposals/create/" class="btn btn-primary" style="display: flex; align-items: center; gap: 0.4rem; font-weight: 600;">
+                <span>+</span> New Event Proposal
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Stats Metric Cards -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+        <a href="/coordinator/dashboard/?status=ALL" style="text-decoration: none; color: inherit;">
+            <div class="card" style="padding: 1.25rem; border-left: 4px solid var(--primary); transition: transform 0.15s ease;">
+                <div style="font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Total Proposals</div>
+                <div style="font-size: 1.75rem; font-weight: 800; color: var(--text-primary); margin-top: 0.25rem;">{{ proposals|length }}</div>
+            </div>
+        </a>
+        <a href="/coordinator/dashboard/?status=DRAFT" style="text-decoration: none; color: inherit;">
+            <div class="card" style="padding: 1.25rem; border-left: 4px solid #94a3b8; transition: transform 0.15s ease;">
+                <div style="font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Drafts</div>
+                <div style="font-size: 1.75rem; font-weight: 800; color: #64748b; margin-top: 0.25rem;">{{ draft_count }}</div>
+            </div>
+        </a>
+        <a href="/coordinator/dashboard/?status=SUBMITTED" style="text-decoration: none; color: inherit;">
+            <div class="card" style="padding: 1.25rem; border-left: 4px solid #3b82f6; transition: transform 0.15s ease;">
+                <div style="font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Under HOD Review</div>
+                <div style="font-size: 1.75rem; font-weight: 800; color: #2563eb; margin-top: 0.25rem;">{{ submitted_count }}</div>
+            </div>
+        </a>
+        <a href="/coordinator/dashboard/?status=REVISION_REQUESTED" style="text-decoration: none; color: inherit;">
+            <div class="card" style="padding: 1.25rem; border-left: 4px solid #f59e0b; transition: transform 0.15s ease;">
+                <div style="font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Needs Revision</div>
+                <div style="font-size: 1.75rem; font-weight: 800; color: #d97706; margin-top: 0.25rem;">{{ revision_count }}</div>
+            </div>
+        </a>
+        <a href="/coordinator/dashboard/?status=APPROVED" style="text-decoration: none; color: inherit;">
+            <div class="card" style="padding: 1.25rem; border-left: 4px solid #10b981; transition: transform 0.15s ease;">
+                <div style="font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Approved Events</div>
+                <div style="font-size: 1.75rem; font-weight: 800; color: #059669; margin-top: 0.25rem;">{{ approved_count }}</div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div style="display: flex; gap: 0.5rem; border-bottom: 2px solid var(--border-color); margin-bottom: 1.5rem; padding-bottom: 0.25rem; overflow-x: auto;">
+        <a href="/coordinator/dashboard/?status=ALL" class="btn btn-sm {% if status_filter == 'ALL' %}btn-primary{% else %}btn-outline{% endif %}" style="border-radius: var(--radius-full);">
+            All ({{ proposals|length }})
+        </a>
+        <a href="/coordinator/dashboard/?status=DRAFT" class="btn btn-sm {% if status_filter == 'DRAFT' %}btn-primary{% else %}btn-outline{% endif %}" style="border-radius: var(--radius-full);">
+            Drafts ({{ draft_count }})
+        </a>
+        <a href="/coordinator/dashboard/?status=SUBMITTED" class="btn btn-sm {% if status_filter == 'SUBMITTED' %}btn-primary{% else %}btn-outline{% endif %}" style="border-radius: var(--radius-full);">
+            Pending Review ({{ submitted_count }})
+        </a>
+        <a href="/coordinator/dashboard/?status=REVISION_REQUESTED" class="btn btn-sm {% if status_filter == 'REVISION_REQUESTED' %}btn-primary{% else %}btn-outline{% endif %}" style="border-radius: var(--radius-full);">
+            Revision Required ({{ revision_count }})
+        </a>
+        <a href="/coordinator/dashboard/?status=APPROVED" class="btn btn-sm {% if status_filter == 'APPROVED' %}btn-primary{% else %}btn-outline{% endif %}" style="border-radius: var(--radius-full);">
+            Approved ({{ approved_count }})
+        </a>
+        <a href="/coordinator/dashboard/?status=REJECTED" class="btn btn-sm {% if status_filter == 'REJECTED' %}btn-primary{% else %}btn-outline{% endif %}" style="border-radius: var(--radius-full);">
+            Rejected ({{ rejected_count }})
+        </a>
+    </div>
+
+    <!-- Proposals Table Card -->
+    <div class="card" style="border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--shadow-sm); margin-bottom: 3rem;">
+        {% if not proposals %}
+            <div style="text-align: center; padding: 3.5rem 1.5rem; color: var(--text-muted);">
+                <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📋</div>
+                <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.5rem;">No Event Proposals Found</h3>
+                <p style="font-size: 0.9rem; max-width: 450px; margin: 0 auto 1.25rem auto;">
+                    You haven't created any proposals in this category yet. Start by preparing your first event proposal for HOD review.
+                </p>
+                <a href="/coordinator/proposals/create/" class="btn btn-primary">
+                    + Create New Proposal
+                </a>
+            </div>
+        {% else %}
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+                    <thead>
+                        <tr style="background: var(--bg-subtle); border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.775rem; text-transform: uppercase; font-weight: 700;">
+                            <th style="padding: 1rem 1.25rem;">Proposal ID & Title</th>
+                            <th style="padding: 1rem 1.25rem;">Department / HOD</th>
+                            <th style="padding: 1rem 1.25rem;">Proposed Date</th>
+                            <th style="padding: 1rem 1.25rem;">Budget</th>
+                            <th style="padding: 1rem 1.25rem;">Status</th>
+                            <th style="padding: 1rem 1.25rem; text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for prop in proposals %}
+                            <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.1s ease;">
+                                <td style="padding: 1rem 1.25rem;">
+                                    <div style="font-weight: 700; color: var(--text-primary);">
+                                        <a href="/coordinator/proposals/{{ prop.id }}/" style="color: inherit; text-decoration: none;">
+                                            {{ prop.title }}
+                                        </a>
+                                    </div>
+                                    <div style="font-size: 0.775rem; color: var(--text-muted); margin-top: 0.15rem;">
+                                        ID: <span style="font-family: monospace;">#{{ prop.id }}</span> • {{ prop.category.name|default:"General" }}
+                                    </div>
+                                </td>
+                                <td style="padding: 1rem 1.25rem;">
+                                    <div style="font-weight: 600; color: var(--text-secondary);">
+                                        {{ prop.department.name }}
+                                    </div>
+                                    <div style="font-size: 0.775rem; color: var(--text-muted);">
+                                        {% if prop.hod_reviewer %}
+                                            HOD: {{ prop.hod_reviewer.get_full_name|default:prop.hod_reviewer.username }}
+                                        {% else %}
+                                            <span style="color: #dc2626;">Pending HOD Assignment</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td style="padding: 1rem 1.25rem;">
+                                    <div style="color: var(--text-primary); font-weight: 500;">
+                                        {{ prop.proposed_date|date:"M j, Y" }}
+                                    </div>
+                                    <div style="font-size: 0.775rem; color: var(--text-muted);">
+                                        {{ prop.start_time|time:"g:i A" }} - {{ prop.end_time|time:"g:i A" }}
+                                    </div>
+                                </td>
+                                <td style="padding: 1rem 1.25rem;">
+                                    <span style="font-weight: 600; color: var(--text-primary);">₹{{ prop.estimated_budget }}</span>
+                                </td>
+                                <td style="padding: 1rem 1.25rem;">
+                                    {% if prop.status == 'DRAFT' %}
+                                        <span class="badge" style="background: #e2e8f0; color: #475569;">Draft</span>
+                                    {% elif prop.status == 'SUBMITTED' %}
+                                        <span class="badge" style="background: #dbeafe; color: #1e40af;">Under Review</span>
+                                    {% elif prop.status == 'REVISION_REQUESTED' %}
+                                        <span class="badge" style="background: #fef3c7; color: #92400e;">Needs Revision</span>
+                                    {% elif prop.status == 'APPROVED' %}
+                                        <span class="badge badge-success">Approved ✓</span>
+                                    {% elif prop.status == 'REJECTED' %}
+                                        <span class="badge" style="background: #fee2e2; color: #991b1b;">Rejected ✕</span>
+                                    {% else %}
+                                        <span class="badge">{{ prop.get_status_display }}</span>
+                                    {% endif %}
+                                </td>
+                                <td style="padding: 1rem 1.25rem; text-align: right;">
+                                    <div style="display: flex; gap: 0.35rem; justify-content: flex-end; align-items: center;">
+                                        <a href="/coordinator/proposals/{{ prop.id }}/" class="btn btn-sm btn-outline" title="View Full Proposal">
+                                            View
+                                        </a>
+                                        <a href="/coordinator/proposals/{{ prop.id }}/docx/" class="btn btn-sm btn-secondary" title="Download Word DOCX">
+                                            DOCX
+                                        </a>
+                                        {% if prop.status == 'DRAFT' or prop.status == 'REVISION_REQUESTED' %}
+                                            <a href="/coordinator/proposals/{{ prop.id }}/edit/" class="btn btn-sm btn-primary">
+                                                Edit
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Active Events from Approved Proposals -->
+    {% if events %}
+        <div style="margin-top: 2rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h2 style="font-size: 1.35rem; font-weight: 700; color: var(--text-primary); margin: 0;">
+                    Live Campus Events Resulting from Approved Proposals
+                </h2>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem;">
+                {% for ev in events %}
+                    <div class="card" style="padding: 1.25rem; border-radius: var(--radius-lg);">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+                            <span class="badge badge-primary">{{ ev.category.name }}</span>
+                            {% if ev.status == 'COMPLETED' %}
+                                <span class="badge badge-success">Completed</span>
+                            {% else %}
+                                <span class="badge badge-info">Active</span>
+                            {% endif %}
+                        </div>
+                        <h4 style="font-size: 1.05rem; font-weight: 700; margin: 0.25rem 0 0.5rem 0;">
+                            <a href="/events/{{ ev.id }}/" style="color: inherit; text-decoration: none;">{{ ev.title }}</a>
+                        </h4>
+                        <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+                            📅 {{ ev.start_time|date:"M j, Y • g:i A" }}<br>
+                            📍 {{ ev.venue }}
+                        </div>
+                        <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                            <a href="/events/{{ ev.id }}/" class="btn btn-sm btn-outline" style="flex: 1; text-align: center;">View Event</a>
+                            <a href="/events/{{ ev.id }}/chat/" class="btn btn-sm btn-primary" style="flex: 1; text-align: center;">💬 Chat</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

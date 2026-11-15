@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem; padding-bottom: 5rem;">
+
+    <!-- Breadcrumb -->
+    <nav style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        <a href="/" style="color: inherit;">Home</a>
+        <span>›</span>
+        <a href="/admin-portal/" style="color: inherit;">Admin Portal</a>
+        <span>›</span>
+        <span style="color: var(--text-primary); font-weight: 600;">Academic Departments</span>
+    </nav>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--text-primary); margin: 0 0 0.25rem 0;">
+                Academic Departments & HOD Mapping
+            </h1>
+            <p style="font-size: 0.95rem; color: var(--text-muted); margin: 0;">
+                Proposals are automatically routed to the Head of Department (HOD) mapped here.
+            </p>
+        </div>
+    </div>
+
+    <!-- Create Department Form -->
+    <div class="card" style="padding: 1.75rem; border-radius: var(--radius-xl); box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); margin-bottom: 2rem;">
+        <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--primary); margin-bottom: 1.25rem;">
+            + Register New Academic Department
+        </h3>
+
+        <form method="POST" action="/admin-portal/departments/">
+            {% csrf_token %}
+            <div style="display: grid; grid-template-columns: 2fr 1fr 2fr; gap: 1.25rem; margin-bottom: 1rem;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="dept-name" style="font-weight: 700;">Department Name *</label>
+                    <input type="text" id="dept-name" name="name" class="form-control" placeholder="e.g. Computer Science & Engineering" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="dept-code" style="font-weight: 700;">Code *</label>
+                    <input type="text" id="dept-code" name="code" class="form-control" placeholder="e.g. CSE" required style="text-transform: uppercase;">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="dept-hod" style="font-weight: 700;">Assigned HOD</label>
+                    <select id="dept-hod" name="hod_id" class="form-select">
+                        <option value="">-- Select HOD User --</option>
+                        {% for hod in hod_candidates %}
+                            <option value="{{ hod.id }}">{{ hod.get_full_name|default:hod.username }} ({{ hod.email }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+                <label class="form-label" for="dept-desc">Description / Scope</label>
+                <input type="text" id="dept-desc" name="description" class="form-control" placeholder="Optional notes regarding department programs...">
+            </div>
+
+            <div style="text-align: right;">
+                <button type="submit" class="btn btn-primary" style="font-weight: 600;">
+                    Create Department
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Departments Table -->
+    <div class="card" style="border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color);">
+        <div style="padding: 1.25rem 1.5rem; background: var(--bg-subtle); border-bottom: 1px solid var(--border-color);">
+            <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary); margin: 0;">
+                Configured Departments ({{ departments|length }})
+            </h3>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem;">
+                <thead>
+                    <tr style="background: #ffffff; border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 700;">
+                        <th style="padding: 1rem 1.25rem;">Code & Name</th>
+                        <th style="padding: 1rem 1.25rem;">Assigned HOD</th>
+                        <th style="padding: 1rem 1.25rem;">Coordinators Mapped</th>
+                        <th style="padding: 1rem 1.25rem; text-align: right;">Reassign HOD</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in departments %}
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 1rem 1.25rem;">
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <span class="badge badge-primary" style="font-size: 0.75rem;">{{ d.code }}</span>
+                                    <strong style="color: var(--text-primary); font-size: 0.95rem;">{{ d.name }}</strong>
+                                </div>
+                                {% if d.description %}
+                                    <div style="font-size: 0.775rem; color: var(--text-muted); margin-top: 0.25rem;">{{ d.description }}</div>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 1rem 1.25rem;">
+                                {% if d.hod %}
+                                    <div style="font-weight: 700; color: var(--text-primary);">
+                                        {{ d.hod.get_full_name|default:d.hod.username }}
+                                    </div>
+                                    <div style="font-size: 0.775rem; color: var(--text-muted);">{{ d.hod.email }}</div>
+                                {% else %}
+                                    <span class="badge" style="background: #fee2e2; color: #991b1b;">⚠️ No HOD Assigned</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 1rem 1.25rem;">
+                                <span style="font-weight: 600; color: var(--text-primary);">{{ d.members.count }} users</span>
+                            </td>
+                            <td style="padding: 1rem 1.25rem; text-align: right;">
+                                <form method="POST" action="/admin-portal/departments/" style="display: flex; gap: 0.5rem; justify-content: flex-end; align-items: center;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="department_id" value="{{ d.id }}">
+                                    <input type="hidden" name="name" value="{{ d.name }}">
+                                    <input type="hidden" name="code" value="{{ d.code }}">
+                                    
+                                    <select name="hod_id" class="form-select" style="font-size: 0.8rem; padding: 0.35rem 0.5rem; width: auto;">
+                                        <option value="">-- No HOD --</option>
+                                        {% for hod in hod_candidates %}
+                                            <option value="{{ hod.id }}" {% if d.hod_id == hod.id %}selected{% endif %}>
+                                                {{ hod.get_full_name|default:hod.username }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+
+                                    <button type="submit" class="btn btn-sm btn-outline" style="font-weight: 600;">
+                                        Update
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

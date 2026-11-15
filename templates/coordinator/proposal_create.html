@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem; padding-bottom: 5rem; max-width: 900px;">
+
+    <!-- Breadcrumb -->
+    <nav style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        <a href="/" style="color: inherit;">Home</a>
+        <span>›</span>
+        <a href="/coordinator/dashboard/" style="color: inherit;">Proposals</a>
+        <span>›</span>
+        <span style="color: var(--text-primary); font-weight: 600;">New Proposal</span>
+    </nav>
+
+    <div style="margin-bottom: 2rem;">
+        <h1 style="font-size: 2rem; font-weight: 800; color: var(--text-primary); margin: 0 0 0.5rem 0;">
+            Draft New Event Proposal
+        </h1>
+        <p style="font-size: 0.95rem; color: var(--text-secondary); margin: 0;">
+            Enter the details required for formal institution prior approval. You can save as a draft to preview the generated DOCX report, or submit directly to your Head of Department.
+        </p>
+    </div>
+
+    <form method="POST" action="/coordinator/proposals/create/" class="card" style="padding: 2.25rem; border-radius: var(--radius-xl); box-shadow: var(--shadow-sm);">
+        {% csrf_token %}
+
+        <!-- Section 1: Overview & Scope -->
+        <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 1.75rem; margin-bottom: 1.75rem;">
+            <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--primary); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+                <span>1.</span> Event Overview & Department Routing
+            </h3>
+
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+                <label class="form-label" for="title" style="font-weight: 700;">Event Title *</label>
+                <input type="text" id="title" name="title" class="form-control" required placeholder="e.g. National Hackathon 2026: AI & Sustainability">
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="department" style="font-weight: 700;">Department (Routes to HOD) *</label>
+                    <select id="department" name="department" class="form-select" required>
+                        <option value="">-- Select Host Department --</option>
+                        {% for dept in departments %}
+                            <option value="{{ dept.id }}" {% if user_dept and user_dept.id == dept.id %}selected{% endif %}>
+                                {{ dept.name }} ({{ dept.code }}) {% if dept.hod %}[HOD: {{ dept.hod.get_full_name|default:dept.hod.username }}]{% else %}[No HOD Assigned]{% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="category" style="font-weight: 700;">Event Category</label>
+                    <select id="category" name="category" class="form-select">
+                        <option value="">-- Select Category --</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat.id }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+                <label class="form-label" for="organizing_club" style="font-weight: 700;">Organizing Club / Faculty Committee</label>
+                <input type="text" id="organizing_club" name="organizing_club" class="form-control" placeholder="e.g. ACM Student Chapter & Dept. of CSE">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+                <label class="form-label" for="description" style="font-weight: 700;">Event Description *</label>
+                <textarea id="description" name="description" class="form-control" rows="4" required placeholder="Detailed summary and overview of the planned event..."></textarea>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="objectives" style="font-weight: 700;">Learning Outcomes & Institutional Objectives</label>
+                <textarea id="objectives" name="objectives" class="form-control" rows="3" placeholder="Expected skills, student benefits, and alignment with academic goals..."></textarea>
+            </div>
+        </div>
+
+        <!-- Section 2: Date, Time & Venue -->
+        <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 1.75rem; margin-bottom: 1.75rem;">
+            <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--primary); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+                <span>2.</span> Schedule & Venue Allocation
+            </h3>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; margin-bottom: 1.25rem;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="proposed_date" style="font-weight: 700;">Proposed Date *</label>
+                    <input type="date" id="proposed_date" name="proposed_date" class="form-control" required>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="start_time" style="font-weight: 700;">Start Time *</label>
+                    <input type="time" id="start_time" name="start_time" class="form-control" required value="09:30">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="end_time" style="font-weight: 700;">End Time *</label>
+                    <input type="time" id="end_time" name="end_time" class="form-control" required value="17:00">
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="venue" style="font-weight: 700;">Proposed Venue *</label>
+                    <input type="text" id="venue" name="venue" class="form-control" required placeholder="e.g. Main Auditorium / Lab 304">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="target_audience" style="font-weight: 700;">Target Audience</label>
+                    <input type="text" id="target_audience" name="target_audience" class="form-control" placeholder="e.g. All B.Tech Students">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="expected_attendees" style="font-weight: 700;">Expected Capacity</label>
+                    <input type="number" id="expected_attendees" name="expected_attendees" class="form-control" min="1" value="100">
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="agenda" style="font-weight: 700;">Detailed Schedule / Agenda</label>
+                <textarea id="agenda" name="agenda" class="form-control" rows="3" placeholder="09:30 AM - Inauguration&#10;10:15 AM - Keynote Address&#10;01:00 PM - Lunch Break&#10;02:00 PM - Hackathon Session&#10;04:30 PM - Valedictory"></textarea>
+            </div>
+        </div>
+
+        <!-- Section 3: Budget, Logistics & Resource Requirements -->
+        <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 1.75rem; margin-bottom: 1.75rem;">
+            <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--primary); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+                <span>3.</span> Budget, Equipment & Safety
+            </h3>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="estimated_budget" style="font-weight: 700;">Estimated Budget (INR ₹)</label>
+                    <input type="number" step="0.01" id="estimated_budget" name="estimated_budget" class="form-control" value="0.00">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="speakers" style="font-weight: 700;">Invited Speakers / Chief Guests</label>
+                    <input type="text" id="speakers" name="speakers" class="form-control" placeholder="e.g. Dr. Jane Doe (Principal Scientist, AI Labs)">
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+                <label class="form-label" for="budget_breakdown" style="font-weight: 700;">Budget Breakdown & Funding Source</label>
+                <textarea id="budget_breakdown" name="budget_breakdown" class="form-control" rows="2" placeholder="e.g. Refreshments: ₹5,000 | Mementos: ₹3,000 | Certificates: ₹2,000 (Funded by Department / Club)"></textarea>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="equipment_needed" style="font-weight: 700;">Equipment & Facility Requisition</label>
+                    <textarea id="equipment_needed" name="equipment_needed" class="form-control" rows="2" placeholder="Projector, PA System, 2 Microphones, 50 LAN cables"></textarea>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="safety_measures" style="font-weight: 700;">Safety, Security & Crowd Control</label>
+                    <textarea id="safety_measures" name="safety_measures" class="form-control" rows="2" placeholder="First-aid kit on site, 5 student volunteers for crowd flow, fire exit verified"></textarea>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="additional_notes" style="font-weight: 700;">Additional Coordinator Notes</label>
+                <textarea id="additional_notes" name="additional_notes" class="form-control" rows="2" placeholder="Any special permissions or context for the Head of Department..."></textarea>
+            </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div style="display: flex; justify-content: flex-end; align-items: center; gap: 1rem; flex-wrap: wrap;">
+            <a href="/coordinator/dashboard/" class="btn btn-outline">
+                Cancel
+            </a>
+            <button type="submit" name="action" value="draft" class="btn btn-secondary" style="font-weight: 600;">
+                💾 Save as Draft
+            </button>
+            <button type="submit" name="action" value="submit" class="btn btn-primary" style="font-weight: 600; padding-left: 1.5rem; padding-right: 1.5rem;">
+                🚀 Submit to HOD for Approval
+            </button>
+        </div>
+
+    </form>
+
+</div>
+{% endblock %}

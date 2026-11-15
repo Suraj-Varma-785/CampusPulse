@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem; padding-bottom: 5rem; max-width: 900px;">
+
+    <!-- Breadcrumb -->
+    <nav style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        <a href="/" style="color: inherit;">Home</a>
+        <span>›</span>
+        <a href="/coordinator/dashboard/" style="color: inherit;">Proposals</a>
+        <span>›</span>
+        <a href="/coordinator/proposals/{{ proposal.id }}/" style="color: inherit;">Proposal #{{ proposal.id }}</a>
+        <span>›</span>
+        <span style="color: var(--text-primary); font-weight: 600;">Edit</span>
+    </nav>
+
+    <div style="margin-bottom: 2rem;">
+        <h1 style="font-size: 2rem; font-weight: 800; color: var(--text-primary); margin: 0 0 0.5rem 0;">
+            Edit Proposal #{{ proposal.id }}
+        </h1>
+        {% if proposal.status == 'REVISION_REQUESTED' %}
+            <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: var(--radius-md); padding: 1rem 1.25rem; margin-top: 0.75rem;">
+                <div style="color: #92400e; font-weight: 700; font-size: 0.95rem; margin-bottom: 0.25rem;">
+                    HOD Revision Feedback:
+                </div>
+                <div style="color: #b45309; font-size: 0.9rem;">
+                    {{ proposal.rejection_reason }}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <form method="POST" action="/coordinator/proposals/{{ proposal.id }}/edit/" class="card" style="padding: 2.25rem; border-radius: var(--radius-xl); box-shadow: var(--shadow-sm);">
+        {% csrf_token %}
+
+        <!-- Section 1: Overview & Scope -->
+        <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 1.75rem; margin-bottom: 1.75rem;">
+            <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--primary); margin-bottom: 1.25rem;">
+                1. Event Overview & Department Routing
+            </h3>
+
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+                <label class="form-label" for="title" style="font-weight: 700;">Event Title *</label>
+                <input type="text" id="title" name="title" class="form-control" required value="{{ proposal.title }}">
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="department" style="font-weight: 700;">Department *</label>
+                    <select id="department" name="department" class="form-select" required>
+                        {% for dept in departments %}
+                            <option value="{{ dept.id }}" {% if proposal.department_id == dept.id %}selected{% endif %}>
+                                {{ dept.name }} ({{ dept.code }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="category" style="font-weight: 700;">Category</label>
+                    <select id="category" name="category" class="form-select">
+                        <option value="">-- Select Category --</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat.id }}" {% if proposal.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+                <label class="form-label" for="organizing_club" style="font-weight: 700;">Organizing Club / Committee</label>
+                <input type="text" id="organizing_club" name="organizing_club" class="form-control" value="{{ proposal.organizing_club }}">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+                <label class="form-label" for="description" style="font-weight: 700;">Event Description *</label>
+                <textarea id="description" name="description" class="form-control" rows="4" required>{{ proposal.description }}</textarea>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="objectives" style="font-weight: 700;">Objectives & Expected Outcomes</label>
+                <textarea id="objectives" name="objectives" class="form-control" rows="3">{{ proposal.objectives }}</textarea>
+            </div>
+        </div>
+
+        <!-- Section 2: Date, Time & Venue -->
+        <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 1.75rem; margin-bottom: 1.75rem;">
+            <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--primary); margin-bottom: 1.25rem;">
+                2. Schedule & Venue Allocation
+            </h3>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; margin-bottom: 1.25rem;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="proposed_date" style="font-weight: 700;">Proposed Date *</label>
+                    <input type="date" id="proposed_date" name="proposed_date" class="form-control" required value="{{ proposal.proposed_date|date:'Y-m-d' }}">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="start_time" style="font-weight: 700;">Start Time *</label>
+                    <input type="time" id="start_time" name="start_time" class="form-control" required value="{{ proposal.start_time|time:'H:i' }}">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="end_time" style="font-weight: 700;">End Time *</label>
+                    <input type="time" id="end_time" name="end_time" class="form-control" required value="{{ proposal.end_time|time:'H:i' }}">
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="venue" style="font-weight: 700;">Proposed Venue *</label>
+                    <input type="text" id="venue" name="venue" class="form-control" required value="{{ proposal.venue }}">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="target_audience" style="font-weight: 700;">Target Audience</label>
+                    <input type="text" id="target_audience" name="target_audience" class="form-control" value="{{ proposal.target_audience }}">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="expected_attendees" style="font-weight: 700;">Expected Capacity</label>
+                    <input type="number" id="expected_attendees" name="expected_attendees" class="form-control" min="1" value="{{ proposal.expected_attendees }}">
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="agenda" style="font-weight: 700;">Detailed Schedule / Agenda</label>
+                <textarea id="agenda" name="agenda" class="form-control" rows="3">{{ proposal.agenda }}</textarea>
+            </div>
+        </div>
+
+        <!-- Section 3: Budget, Logistics & Resource Requirements -->
+        <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 1.75rem; margin-bottom: 1.75rem;">
+            <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--primary); margin-bottom: 1.25rem;">
+                3. Budget, Equipment & Safety
+            </h3>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="estimated_budget" style="font-weight: 700;">Estimated Budget (INR ₹)</label>
+                    <input type="number" step="0.01" id="estimated_budget" name="estimated_budget" class="form-control" value="{{ proposal.estimated_budget }}">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="speakers" style="font-weight: 700;">Speakers / Guests</label>
+                    <input type="text" id="speakers" name="speakers" class="form-control" value="{{ proposal.speakers }}">
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+                <label class="form-label" for="budget_breakdown" style="font-weight: 700;">Budget Breakdown</label>
+                <textarea id="budget_breakdown" name="budget_breakdown" class="form-control" rows="2">{{ proposal.budget_breakdown }}</textarea>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="equipment_needed" style="font-weight: 700;">Equipment Requisition</label>
+                    <textarea id="equipment_needed" name="equipment_needed" class="form-control" rows="2">{{ proposal.equipment_needed }}</textarea>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="safety_measures" style="font-weight: 700;">Safety Measures</label>
+                    <textarea id="safety_measures" name="safety_measures" class="form-control" rows="2">{{ proposal.safety_measures }}</textarea>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="additional_notes" style="font-weight: 700;">Additional Notes</label>
+                <textarea id="additional_notes" name="additional_notes" class="form-control" rows="2">{{ proposal.additional_notes }}</textarea>
+            </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div style="display: flex; justify-content: flex-end; align-items: center; gap: 1rem; flex-wrap: wrap;">
+            <a href="/coordinator/proposals/{{ proposal.id }}/" class="btn btn-outline">
+                Cancel
+            </a>
+            <button type="submit" name="action" value="draft" class="btn btn-secondary" style="font-weight: 600;">
+                💾 Save Changes
+            </button>
+            <button type="submit" name="action" value="submit" class="btn btn-primary" style="font-weight: 600; padding-left: 1.5rem; padding-right: 1.5rem;">
+                {% if proposal.status == 'REVISION_REQUESTED' %}
+                    🚀 Resubmit Proposal to HOD
+                {% else %}
+                    🚀 Submit to HOD
+                {% endif %}
+            </button>
+        </div>
+
+    </form>
+
+</div>
+{% endblock %}

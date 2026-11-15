@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="padding-top: 2.5rem; padding-bottom: 5rem; max-width: 850px;">
+
+    <!-- Header & Mark All Read -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                <span class="badge badge-primary">Activity Center</span>
+                {% if unread_count > 0 %}
+                    <span class="badge badge-danger">{{ unread_count }} New</span>
+                {% endif %}
+            </div>
+            <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+                Notifications & Alerts
+            </h1>
+        </div>
+
+        {% if unread_count > 0 %}
+            <form method="POST" action="/notifications/mark-read/">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline" style="font-weight: 600;">
+                    ✓ Mark All as Read
+                </button>
+            </form>
+        {% endif %}
+    </div>
+
+    <!-- Notifications List Card -->
+    <div class="card" style="border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color);">
+        {% if not notifications %}
+            <div style="padding: 4rem 1.5rem; text-align: center; color: var(--text-muted);">
+                <div style="font-size: 3rem; margin-bottom: 0.5rem;">🔔</div>
+                <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.25rem;">All Caught Up!</h3>
+                <p style="font-size: 0.9rem; max-width: 400px; margin: 0 auto;">
+                    You have no notifications right now. Important alerts regarding events, RSVPs, approvals, and certificates will appear here.
+                </p>
+            </div>
+        {% else %}
+            <div style="display: flex; flex-direction: column;">
+                {% for n in notifications %}
+                    <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; {% if not n.is_read %}background: #f0f7ff;{% else %}background: #ffffff;{% endif %} transition: background 0.15s ease;">
+                        <div style="display: flex; gap: 1rem; flex: 1;">
+                            <!-- Icon / Indicator -->
+                            <div style="margin-top: 0.25rem;">
+                                {% if not n.is_read %}
+                                    <div style="width: 10px; height: 10px; border-radius: 50%; background: var(--primary);"></div>
+                                {% else %}
+                                    <div style="width: 10px; height: 10px; border-radius: 50%; background: #cbd5e1;"></div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Content -->
+                            <div style="flex: 1;">
+                                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                                    {% if n.notification_type == 'EVENT_CHAT' %}
+                                        <span class="badge" style="background: #e0e7ff; color: #3730a3; font-size: 0.7rem;">💬 Chat</span>
+                                    {% elif n.notification_type == 'EVENT_ANNOUNCEMENT' %}
+                                        <span class="badge" style="background: #fee2e2; color: #991b1b; font-size: 0.7rem;">📢 Announcement</span>
+                                    {% elif n.notification_type == 'PROPOSAL_SUBMITTED' %}
+                                        <span class="badge" style="background: #e0f2fe; color: #0369a1; font-size: 0.7rem;">📋 Proposal</span>
+                                    {% elif n.notification_type == 'PROPOSAL_APPROVED' %}
+                                        <span class="badge badge-success" style="font-size: 0.7rem;">✓ Approved</span>
+                                    {% elif n.notification_type == 'PROPOSAL_REVISION' %}
+                                        <span class="badge" style="background: #fef3c7; color: #92400e; font-size: 0.7rem;">✏️ Revision</span>
+                                    {% elif n.notification_type == 'PROPOSAL_REJECTED' %}
+                                        <span class="badge" style="background: #fee2e2; color: #991b1b; font-size: 0.7rem;">✕ Rejected</span>
+                                    {% elif n.notification_type == 'CERTIFICATE_ISSUED' %}
+                                        <span class="badge" style="background: #ecfdf5; color: #065f46; font-size: 0.7rem;">🎓 Certificate</span>
+                                    {% elif n.notification_type == 'EVENT_REMINDER' %}
+                                        <span class="badge" style="background: #fdf4ff; color: #86198f; font-size: 0.7rem;">⏰ Reminder</span>
+                                    {% else %}
+                                        <span class="badge" style="font-size: 0.7rem;">🔔 Notice</span>
+                                    {% endif %}
+
+                                    <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin: 0;">
+                                        {{ n.title }}
+                                    </h4>
+                                </div>
+
+                                <p style="font-size: 0.875rem; color: var(--text-secondary); line-height: 1.45; margin: 0.25rem 0 0.5rem 0;">
+                                    {{ n.message }}
+                                </p>
+
+                                <div style="display: flex; align-items: center; gap: 1rem; font-size: 0.775rem; color: var(--text-muted);">
+                                    <span>{{ n.created_at|date:"M j, Y • g:i A" }}</span>
+                                    {% if n.link %}
+                                        <a href="{{ n.link }}" style="color: var(--primary); font-weight: 600; text-decoration: none;">
+                                            View Details →
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mark Single as Read -->
+                        {% if not n.is_read %}
+                            <div>
+                                <form method="POST" action="/notifications/mark-read/">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="notification_id" value="{{ n.id }}">
+                                    <button type="submit" class="btn btn-sm btn-outline" style="font-size: 0.75rem; padding: 0.25rem 0.6rem;" title="Mark as read">
+                                        ✓ Read
+                                    </button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

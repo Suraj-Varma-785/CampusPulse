@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container container-narrow" style="padding-top: 2.5rem; padding-bottom: 5rem;">
+
+    <nav style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        <a href="/manager/dashboard/" style="color: inherit;">Manager Hub</a>
+        <span>›</span>
+        <a href="/events/{{ event.slug }}/" style="color: inherit;">{{ event.title }}</a>
+        <span>›</span>
+        <span style="color: var(--text-primary); font-weight: 500;">Edit</span>
+    </nav>
+
+    <div class="card">
+        <div class="card-header">
+            <h1 class="card-header-title" style="font-size: 1.35rem;">Edit Event: {{ event.title }}</h1>
+        </div>
+
+        <div class="card-body">
+            {% if error %}
+                <div class="alert alert-error" role="alert">
+                    <span>✕</span>
+                    <div>{{ error }}</div>
+                </div>
+            {% endif %}
+
+            <form action="" method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label class="form-label" for="title">Event Title</label>
+                    <input type="text" id="title" name="title" class="form-control" value="{{ event.title }}" required>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label" for="category_id">Category</label>
+                        <select id="category_id" name="category_id" class="form-select">
+                            {% for cat in categories %}
+                                <option value="{{ cat.id }}" {% if event.category_id == cat.id %}selected{% endif %}>
+                                    {{ cat.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="status">Publication Status</label>
+                        <select id="status" name="status" class="form-select">
+                            <option value="DRAFT" {% if event.status == 'DRAFT' %}selected{% endif %}>Draft (Hidden)</option>
+                            <option value="PUBLISHED" {% if event.status == 'PUBLISHED' %}selected{% endif %}>Published (Live)</option>
+                            <option value="COMPLETED" {% if event.status == 'COMPLETED' %}selected{% endif %}>Completed</option>
+                            <option value="CANCELLED" {% if event.status == 'CANCELLED' %}selected{% endif %}>Cancelled</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="summary">Short Summary</label>
+                    <input type="text" id="summary" name="summary" class="form-control" value="{{ event.summary }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="description">Full Description</label>
+                    <textarea id="description" name="description" class="form-control form-textarea" style="min-height: 160px;" required>{{ event.description }}</textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="cover_image">Cover Image (Optional)</label>
+                    {% if event.cover_image %}
+                        <div style="margin-bottom: 0.5rem;">
+                            <img src="/uploads/{{ event.cover_image }}" alt="Current Cover" style="max-height: 120px; border-radius: var(--radius-md);">
+                        </div>
+                    {% endif %}
+                    <input type="file" id="cover_image" name="cover_image" class="form-control" accept="image/jpeg,image/png,image/webp">
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label" for="start_time">Start Time</label>
+                        <input type="datetime-local" id="start_time" name="start_time" class="form-control" value="{{ event.start_time|date:'Y-m-d\TH:i' }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="end_time">End Time</label>
+                        <input type="datetime-local" id="end_time" name="end_time" class="form-control" value="{{ event.end_time|date:'Y-m-d\TH:i' }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="registration_deadline">Registration Deadline</label>
+                        <input type="datetime-local" id="registration_deadline" name="registration_deadline" class="form-control" value="{{ event.registration_deadline|date:'Y-m-d\TH:i' }}" required>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label" for="venue">Venue</label>
+                        <input type="text" id="venue" name="venue" class="form-control" value="{{ event.venue }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="capacity">Capacity</label>
+                        <input type="number" id="capacity" name="capacity" class="form-control" min="1" value="{{ event.capacity }}" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="map_link">Map Link (Optional)</label>
+                    <input type="url" id="map_link" name="map_link" class="form-control" value="{{ event.map_link|default:'' }}">
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label" for="eligibility">Eligibility</label>
+                        <input type="text" id="eligibility" name="eligibility" class="form-control" value="{{ event.eligibility }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="required_materials">Required Materials</label>
+                        <input type="text" id="required_materials" name="required_materials" class="form-control" value="{{ event.required_materials }}">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="tags">Tags (Comma-Separated)</label>
+                    <input type="text" id="tags" name="tags" class="form-control" value="{{ event.tags|default:'' }}">
+                </div>
+
+                <!-- FAQs Management -->
+                <div style="margin-top: 2rem; margin-bottom: 2rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                        <label class="form-label" style="margin-bottom: 0;">Event FAQs</label>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="addFaqRow()">+ Add FAQ</button>
+                    </div>
+                    <div id="faqs-container" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                        {% if not faqs %}
+                            <div class="faq-row" style="background: var(--bg-subtle); border-radius: var(--radius-md); padding: 0.85rem;">
+                                <input type="text" name="faq_question[]" class="form-control" placeholder="Question" style="margin-bottom: 0.4rem;">
+                                <textarea name="faq_answer[]" class="form-control" placeholder="Answer" style="min-height: 60px;"></textarea>
+                            </div>
+                        {% else %}
+                            {% for f in faqs %}
+                                <div class="faq-row" style="background: var(--bg-subtle); border-radius: var(--radius-md); padding: 0.85rem; position: relative;">
+                                    <button type="button" onclick="this.parentElement.remove()" style="position:absolute;top:0.5rem;right:0.5rem;background:transparent;border:none;color:#dc2626;cursor:pointer;font-weight:bold;">✕</button>
+                                    <input type="text" name="faq_question[]" class="form-control" placeholder="Question" value="{{ f.question }}" style="margin-bottom: 0.4rem; padding-right: 2rem;">
+                                    <textarea name="faq_answer[]" class="form-control" placeholder="Answer" style="min-height: 60px;">{{ f.answer }}</textarea>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.75rem; border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+                    <a href="/manager/dashboard/" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<script>
+function addFaqRow() {
+    const container = document.getElementById('faqs-container');
+    const row = document.createElement('div');
+    row.className = 'faq-row';
+    row.style = 'background: var(--bg-subtle); border-radius: var(--radius-md); padding: 0.85rem; position: relative;';
+    row.innerHTML = `
+        <button type="button" onclick="this.parentElement.remove()" style="position:absolute;top:0.5rem;right:0.5rem;background:transparent;border:none;color:#dc2626;cursor:pointer;font-weight:bold;">✕</button>
+        <input type="text" name="faq_question[]" class="form-control" placeholder="Question" style="margin-bottom: 0.4rem; padding-right: 2rem;">
+        <textarea name="faq_answer[]" class="form-control" placeholder="Answer" style="min-height: 60px;"></textarea>
+    `;
+    container.appendChild(row);
+}
+</script>
+{% endblock %}

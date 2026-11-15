@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container container-wide" style="padding-top: 2.5rem; padding-bottom: 5rem;">
+
+    <nav style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        <a href="/manager/dashboard/" style="color: inherit;">Manager Hub</a>
+        <span>›</span>
+        <a href="/events/{{ event.slug }}/" style="color: inherit;">{{ event.title }}</a>
+        <span>›</span>
+        <span style="color: var(--text-primary); font-weight: 500;">Photo Gallery</span>
+    </nav>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <h1 style="font-size: 1.75rem; font-weight: 800; color: var(--text-primary);">
+                Event Photo Gallery & Media
+            </h1>
+            <p style="font-size: 0.9rem; color: var(--text-secondary);">
+                Event: <strong>{{ event.title }}</strong> ({{ photos|length }} photos)
+            </p>
+        </div>
+        <a href="/events/{{ event.slug }}/" class="btn btn-secondary">
+            View Public Event Page →
+        </a>
+    </div>
+
+    <!-- Upload Card -->
+    <div class="card" style="margin-bottom: 2.5rem;">
+        <div class="card-header">
+            <h2 class="card-header-title">Upload New Photo</h2>
+        </div>
+        <div class="card-body">
+            <form action="" method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="upload">
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
+                    <div class="form-group">
+                        <label class="form-label" for="photo_file">Select Image File (JPG, PNG, WebP • Max 5MB)</label>
+                        <input type="file" id="photo_file" name="photo_file" class="form-control" accept="image/jpeg,image/png,image/webp" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="caption">Photo Caption (Optional)</label>
+                        <input type="text" id="caption" name="caption" class="form-control" placeholder="e.g. Keynote address in Main Hall">
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.25rem;">
+                    <div class="form-group">
+                        <label class="form-label" for="location_name">Location Description (Optional)</label>
+                        <input type="text" id="location_name" name="location_name" class="form-control" placeholder="e.g. Grand Auditorium Mezzanine">
+                    </div>
+
+                    <div class="form-group" style="display: flex; flex-direction: column; justify-content: flex-end;">
+                        <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); cursor: pointer; padding-bottom: 0.65rem;">
+                            <input type="checkbox" name="publish_gps" value="1">
+                            Publish EXIF GPS Coordinates if Present
+                        </label>
+                        <div class="form-hint" style="font-size: 0.75rem;">Protects privacy: Coordinates are kept private unless approved.</div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem;">
+                    Upload & Extract Metadata
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Gallery Grid -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-header-title">Uploaded Photos ({{ photos|length }})</h2>
+        </div>
+        <div class="card-body">
+            {% if not photos %}
+                <div class="empty-state" style="border: none; margin: 0;">
+                    <div class="empty-icon">📷</div>
+                    <h3 class="empty-title">No photos uploaded yet</h3>
+                    <p class="empty-desc">Upload event moments and highlights above. Published photos will appear directly on the student event details page.</p>
+                </div>
+            {% else %}
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem;">
+                    {% for photo in photos %}
+                        <div style="border: 1px solid var(--border-color); border-radius: var(--radius-lg); overflow: hidden; background: #ffffff; box-shadow: var(--shadow-xs);">
+                            <div style="aspect-ratio: 4/3; background: #f1f5f9; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+                                <img src="/uploads/{{ photo.file_path }}" alt="{{ photo.caption|default:photo.original_name }}" style="width: 100%; height: 100%; object-fit: cover;">
+                            </div>
+
+                            <div style="padding: 1.25rem;">
+                                <form action="" method="POST" style="margin-bottom: 0.75rem;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="update_meta">
+                                    <input type="hidden" name="photo_id" value="{{ photo.id }}">
+
+                                    <div class="form-group" style="margin-bottom: 0.5rem;">
+                                        <label class="form-label" style="font-size: 0.775rem;">Caption</label>
+                                        <input type="text" name="caption" class="form-control" value="{{ photo.caption|default:'' }}" placeholder="Add caption...">
+                                    </div>
+
+                                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                                        <label class="form-label" style="font-size: 0.775rem;">Location Name</label>
+                                        <input type="text" name="location_name" class="form-control" value="{{ photo.location_name|default:'' }}" placeholder="e.g. Main Stage">
+                                    </div>
+
+                                    {% if photo.has_exif_gps %}
+                                        <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+                                            📍 GPS: {% if photo.latitude %}{{ photo.latitude }}, {{ photo.longitude }}{% else %}Private / Stripped{% endif %}
+                                        </div>
+                                    {% endif %}
+
+                                    <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border-color); padding-top: 0.75rem;">
+                                        <label style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; cursor: pointer;">
+                                            <input type="checkbox" name="is_published" value="1" {% if photo.is_published %}checked{% endif %}>
+                                            Published
+                                        </label>
+                                        <button type="submit" class="btn btn-sm btn-secondary">Save</button>
+                                    </div>
+                                </form>
+
+                                <form action="" method="POST" onsubmit="return confirm('Delete this photo permanently?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="photo_id" value="{{ photo.id }}">
+                                    <button type="submit" class="btn btn-sm btn-outline btn-block" style="color: var(--danger); border-color: var(--danger);">
+                                        Delete Photo
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}

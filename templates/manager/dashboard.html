@@ -1,0 +1,188 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container container-wide" style="padding-top: 2.5rem; padding-bottom: 4rem;">
+
+    <!-- Dashboard Title Banner -->
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--text-primary);">
+                    Organizer Event Hub
+                </h1>
+                <span class="badge badge-primary">Event Manager</span>
+            </div>
+            <p style="font-size: 0.925rem; color: var(--text-secondary);">
+                Manage events, launch real-time rotating QR check-ins, view statistical turnout projections, and export Excel reports.
+            </p>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem;">
+            <a href="/calendar/" class="btn btn-outline">
+                📅 Event Calendar
+            </a>
+            <a href="/manager/event-create/" class="btn btn-primary">
+                + Create New Event
+            </a>
+        </div>
+    </div>
+
+    <!-- Statistical Attendance Prediction Card -->
+    {% if next_upcoming_event and attendance_prediction %}
+        <div class="card" style="margin-bottom: 2.5rem; background: #ffffff; border-left: 4px solid var(--primary);">
+            <div class="card-body">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 0.75rem;">
+                    <div>
+                        <span class="badge badge-info" style="font-size: 0.75rem;">Statistical Attendance Estimate</span>
+                        <h3 style="font-size: 1.15rem; font-weight: 700; margin-top: 0.35rem; color: var(--text-primary);">
+                            Upcoming: {{ next_upcoming_event.title }}
+                        </h3>
+                    </div>
+
+                    {% if attendance_prediction.status == 'available' %}
+                        <div style="text-align: right;">
+                            <div style="font-size: 1.85rem; font-weight: 800; color: var(--primary); line-height: 1;">
+                                ~{{ attendance_prediction.predicted_attendance }} Attendees
+                            </div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;">
+                                Range: {{ attendance_prediction.confidence_range.min }} – {{ attendance_prediction.confidence_range.max }} (68% Confidence)
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div style="font-size: 0.875rem; color: var(--text-secondary); line-height: 1.5;">
+                    {% if attendance_prediction.status == 'available' %}
+                        {{ attendance_prediction.methodology }}
+                    {% else %}
+                        {{ attendance_prediction.message }}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Events Table Card -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-header-title">
+                My Managed Events ({{ my_events|length }})
+            </h2>
+            <div style="font-size: 0.825rem; color: var(--text-muted);">
+                Events owned by {{ request.user.full_name }}
+            </div>
+        </div>
+
+        <div class="card-body" style="padding: 0;">
+            {% if not my_events %}
+                <div class="empty-state" style="border: none; margin: 0;">
+                    <div class="empty-icon">📅</div>
+                    <h3 class="empty-title">You haven't created any events yet</h3>
+                    <p class="empty-desc">Create your first campus workshop, seminar, or hackathon and start accepting student RSVPs.</p>
+                    <a href="/manager/event-create/" class="btn btn-primary">+ Create Your First Event</a>
+                </div>
+            {% else %}
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 0.875rem;">
+                        <thead>
+                            <tr style="background: var(--bg-subtle); border-bottom: 1px solid var(--border-color); text-align: left; color: var(--text-secondary);">
+                                <th style="padding: 0.85rem 1.25rem;">Event Title</th>
+                                <th style="padding: 0.85rem 1rem;">Category</th>
+                                <th style="padding: 0.85rem 1rem;">Schedule</th>
+                                <th style="padding: 0.85rem 1rem;">Status</th>
+                                <th style="padding: 0.85rem 1rem;">RSVPs & Turnout</th>
+                                <th style="padding: 0.85rem 1.25rem; text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for evt in my_events %}
+                                <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.15s ease;">
+                                    <td style="padding: 1rem 1.25rem; font-weight: 600;">
+                                        <a href="/events/{{ evt.slug }}/" style="color: var(--text-primary); font-size: 0.95rem;">
+                                            {{ evt.title }}
+                                        </a>
+                                        <div style="font-size: 0.775rem; color: var(--text-muted); font-weight: normal; margin-top: 0.15rem;">
+                                            📍 {{ evt.venue }}
+                                        </div>
+                                    </td>
+
+                                    <td style="padding: 1rem;">
+                                        <span class="badge" style="background: var(--bg-subtle); color: {{ evt.category.color }};">
+                                            {{ evt.category.name }}
+                                        </span>
+                                    </td>
+
+                                    <td style="padding: 1rem; color: var(--text-secondary); white-space: nowrap;">
+                                        {{ evt.start_time|date:"M j, Y" }}<br>
+                                        <span style="font-size: 0.775rem; color: var(--text-muted);">
+                                            {{ evt.start_time|date:"g:i A" }} – {{ evt.end_time|date:"g:i A" }}
+                                        </span>
+                                    </td>
+
+                                    <td style="padding: 1rem;">
+                                        {% if evt.status == 'PUBLISHED' %}
+                                            <span class="badge badge-primary">PUBLISHED</span>
+                                        {% elif evt.status == 'COMPLETED' %}
+                                            <span class="badge badge-success">COMPLETED</span>
+                                        {% elif evt.status == 'CANCELLED' %}
+                                            <span class="badge badge-danger">CANCELLED</span>
+                                        {% else %}
+                                            <span class="badge badge-neutral">{{ evt.status }}</span>
+                                        {% endif %}
+
+                                        {% if evt.active_session_id %}
+                                            <div style="margin-top: 0.35rem;">
+                                                <span class="badge badge-success" style="font-size: 0.7rem; animation: pulse 1s infinite;">
+                                                    ● QR Live
+                                                </span>
+                                            </div>
+                                        {% endif %}
+                                    </td>
+
+                                    <td style="padding: 1rem; white-space: nowrap;">
+                                        <strong>{{ evt.rsvp_count_ann }}</strong> / {{ evt.capacity }} RSVPs
+                                        <div style="font-size: 0.775rem; color: var(--text-muted); margin-top: 0.15rem;">
+                                            {{ evt.attended_count_ann }} checked in
+                                        </div>
+                                    </td>
+
+                                    <td style="padding: 1rem 1.25rem; text-align: right;">
+                                        <div style="display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem;">
+                                            <!-- Attendance Session Quick Action -->
+                                            <a href="/manager/attendance/?event_id={{ evt.id }}" class="btn btn-sm {% if evt.active_session_id %}btn-primary{% else %}btn-secondary{% endif %}" title="Launch or View Rotating Attendance Session">
+                                                ⚡ Attendance
+                                            </a>
+
+                                            <!-- Excel Export -->
+                                            <a href="/manager/attendance-export/?event_id={{ evt.id }}" class="btn btn-sm btn-secondary" title="Export .xlsx Attendance Report">
+                                                📊 Excel
+                                            </a>
+
+                                            <!-- Photos -->
+                                            <a href="/manager/gallery/{{ evt.id }}/" class="btn btn-sm btn-secondary" title="Manage Event Photos">
+                                                📷 Photos
+                                            </a>
+
+                                            <!-- Retrospective -->
+                                            <a href="/manager/retrospective/{{ evt.id }}/" class="btn btn-sm btn-secondary" title="Retrospective Report">
+                                                📝 Retro
+                                            </a>
+
+                                            <!-- Edit -->
+                                            <a href="/manager/event-edit/{{ evt.id }}/" class="btn btn-sm btn-outline" title="Edit Event">
+                                                Edit
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}

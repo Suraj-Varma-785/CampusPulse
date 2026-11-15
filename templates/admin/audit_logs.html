@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem; padding-bottom: 5rem;">
+
+    <!-- Breadcrumb -->
+    <nav style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        <a href="/" style="color: inherit;">Home</a>
+        <span>›</span>
+        <a href="/admin-portal/" style="color: inherit;">Admin Portal</a>
+        <span>›</span>
+        <span style="color: var(--text-primary); font-weight: 600;">Security Audit Logs</span>
+    </nav>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--text-primary); margin: 0 0 0.25rem 0;">
+                System Security & Administrative Audit Trail
+            </h1>
+            <p style="font-size: 0.95rem; color: var(--text-muted); margin: 0;">
+                Immutable record of role changes, HOD assignments, proposal approvals, and privileged operations.
+            </p>
+        </div>
+    </div>
+
+    <!-- Logs Table -->
+    <div class="card" style="border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color);">
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem;">
+                <thead>
+                    <tr style="background: var(--bg-subtle); border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 700;">
+                        <th style="padding: 1rem 1.25rem;">Timestamp</th>
+                        <th style="padding: 1rem 1.25rem;">Actor</th>
+                        <th style="padding: 1rem 1.25rem;">Action</th>
+                        <th style="padding: 1rem 1.25rem;">Target User</th>
+                        <th style="padding: 1rem 1.25rem;">Details</th>
+                        <th style="padding: 1rem 1.25rem;">IP Address</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if not logs %}
+                        <tr>
+                            <td colspan="6" style="padding: 3rem; text-align: center; color: var(--text-muted);">
+                                No audit records logged yet.
+                            </td>
+                        </tr>
+                    {% else %}
+                        {% for log in logs %}
+                            <tr style="border-bottom: 1px solid var(--border-color);">
+                                <td style="padding: 0.85rem 1.25rem; color: var(--text-muted); white-space: nowrap;">
+                                    {{ log.created_at|date:"M j, Y • g:i A" }}
+                                </td>
+                                <td style="padding: 0.85rem 1.25rem;">
+                                    <strong style="color: var(--text-primary);">{{ log.actor.username|default:"System" }}</strong>
+                                </td>
+                                <td style="padding: 0.85rem 1.25rem;">
+                                    <span class="badge" style="background: #f1f5f9; color: #1e293b; font-family: monospace; font-size: 0.75rem;">
+                                        {{ log.action }}
+                                    </span>
+                                </td>
+                                <td style="padding: 0.85rem 1.25rem;">
+                                    {% if log.target_user %}
+                                        <span style="font-weight: 600; color: var(--text-primary);">{{ log.target_user.username }}</span>
+                                    {% else %}
+                                        <span style="color: var(--text-muted);">-</span>
+                                    {% endif %}
+                                </td>
+                                <td style="padding: 0.85rem 1.25rem; color: var(--text-secondary);">
+                                    {{ log.details|default:"-" }}
+                                </td>
+                                <td style="padding: 0.85rem 1.25rem; font-family: monospace; font-size: 0.775rem; color: var(--text-muted);">
+                                    {{ log.ip_address|default:"127.0.0.1" }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

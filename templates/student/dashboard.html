@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container" style="padding-top: 2.5rem; padding-bottom: 4rem;">
+
+    <!-- Student Profile Hero Card -->
+    <div class="card" style="margin-bottom: 2.5rem; background: linear-gradient(135deg, #ffffff 0%, var(--bg-subtle) 100%);">
+        <div class="card-body" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem;">
+            <div style="display: flex; align-items: center; gap: 1.25rem;">
+                <div class="user-avatar" style="width: 64px; height: 64px; font-size: 1.6rem;">
+                    {{ user.full_name|slice:":1"|upper }}
+                </div>
+                <div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.15rem;">
+                            {{ user.full_name }}
+                        </h1>
+                        <span class="badge badge-primary">Student</span>
+                    </div>
+                    <div style="font-size: 0.875rem; color: var(--text-secondary);">
+                        {{ user.department|default:'Department Not Set' }} 
+                        {% if user.year_of_study %}• Year {{ user.year_of_study }}{% endif %}
+                        {% if user.student_id %}• ID: {{ user.student_id }}{% endif %}
+                    </div>
+                    
+                    <!-- Interest Badges -->
+                    {% if interests_list %}
+                        <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.5rem;">
+                            {% for interest in interests_list %}
+                                <span class="badge badge-neutral" style="font-size: 0.725rem;">#{{ interest }}</span>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                <a href="/calendar/" class="btn btn-sm btn-outline">
+                    📅 Event Calendar
+                </a>
+                <a href="/student/certificates/" class="btn btn-sm btn-outline">
+                    🎓 My Certificates
+                </a>
+                <a href="/student/profile/" class="btn btn-sm btn-secondary">
+                    ⚙️ Edit Profile & Interests
+                </a>
+                <a href="/events/" class="btn btn-sm btn-primary">
+                    🔍 Discover Events
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Tabs -->
+    <div class="tabs-container">
+        <div class="tabs-nav">
+            <button type="button" class="tab-link active" data-tab-target="tab-rsvps">
+                🎟️ My Registrations ({{ upcoming_rsvps|length }})
+            </button>
+            <button type="button" class="tab-link" data-tab-target="tab-bookmarks">
+                ♥ Saved Bookmarks ({{ bookmarked_events|length }})
+            </button>
+            <button type="button" class="tab-link" data-tab-target="tab-attendance">
+                ✓ Attendance & Reviews ({{ past_attended|length }})
+            </button>
+        </div>
+
+        <!-- Tab 1: Confirmed RSVPs -->
+        <div id="tab-rsvps" class="tab-pane active">
+            {% if not upcoming_rsvps %}
+                <div class="empty-state">
+                    <div class="empty-icon">🎟️</div>
+                    <h3 class="empty-title">You haven't registered for any upcoming events yet</h3>
+                    <p class="empty-desc">Explore upcoming tech workshops, hackathons, and cultural festivals and secure your spot!</p>
+                    <a href="/events/" class="btn btn-primary">Browse Available Events</a>
+                </div>
+            {% else %}
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem;">
+                    {% for rsvp in upcoming_rsvps %}
+                        <div class="card" style="margin-bottom: 0;">
+                            <div class="card-body">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
+                                    <span class="badge badge-primary">{{ rsvp.event.category.name }}</span>
+                                    {% if rsvp.is_attendance_live %}
+                                        <span class="badge badge-success" style="animation: pulse 1s infinite;">
+                                            ● Attendance Live!
+                                        </span>
+                                    {% endif %}
+                                </div>
+
+                                <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.5rem; line-height: 1.35;">
+                                    <a href="/events/{{ rsvp.event.slug }}/" style="color: inherit;">
+                                        {{ rsvp.event.title }}
+                                    </a>
+                                </h3>
+
+                                <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.25rem;">
+                                    <div>📅 {{ rsvp.event.start_time|date:"D, M j, Y • g:i A" }}</div>
+                                    <div>📍 {{ rsvp.event.venue }}</div>
+                                </div>
+
+                                <div style="display: flex; gap: 0.5rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                                    {% if rsvp.is_attendance_live %}
+                                        <a href="/student/checkin/?event_id={{ rsvp.event.id }}" class="btn btn-sm btn-primary" style="flex: 2;">
+                                            ⚡ Check In (Scan / PIN)
+                                        </a>
+                                    {% else %}
+                                        <a href="/events/{{ rsvp.event.slug }}/" class="btn btn-sm btn-secondary" style="flex: 2;">
+                                            View Details
+                                        </a>
+                                    {% endif %}
+                                    <button type="button" class="btn btn-sm btn-outline btn-rsvp-toggle" data-event-id="{{ rsvp.event.id }}" data-rsvp-action="cancel" style="flex: 1;" title="Cancel RSVP">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Tab 2: Bookmarks -->
+        <div id="tab-bookmarks" class="tab-pane">
+            {% if not bookmarked_events %}
+                <div class="empty-state">
+                    <div class="empty-icon">♥</div>
+                    <h3 class="empty-title">No saved bookmarks yet</h3>
+                    <p class="empty-desc">Click the heart icon on any event card to save it for later review.</p>
+                    <a href="/events/" class="btn btn-primary">Discover Events</a>
+                </div>
+            {% else %}
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem;">
+                    {% for bm in bookmarked_events %}
+                        <div class="card" style="margin-bottom: 0;">
+                            <div class="card-body">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+                                    <span class="badge badge-primary">{{ bm.event.category.name }}</span>
+                                    <button type="button" class="card-bookmark-btn saved btn-bookmark-toggle" data-event-id="{{ bm.event.id }}" style="position: static;" title="Remove Bookmark">
+                                        ♥
+                                    </button>
+                                </div>
+
+                                <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.5rem;">
+                                    <a href="/events/{{ bm.event.slug }}/" style="color: inherit;">
+                                        {{ bm.event.title }}
+                                    </a>
+                                </h3>
+
+                                <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                                    📅 {{ bm.event.start_time|date:"M j, Y • g:i A" }}<br>
+                                    📍 {{ bm.event.venue }}
+                                </div>
+
+                                <a href="/events/{{ bm.event.slug }}/" class="btn btn-sm btn-primary btn-block">
+                                    {% if bm.rsvp_status == 'REGISTERED' %}View Registered Details{% else %}Register Now{% endif %}
+                                </a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Tab 3: Attendance History & Reviews -->
+        <div id="tab-attendance" class="tab-pane">
+            {% if not past_attended %}
+                <div class="empty-state">
+                    <div class="empty-icon">📝</div>
+                    <h3 class="empty-title">No attended events on record yet</h3>
+                    <p class="empty-desc">When you check in using rotating QR codes at campus events, your attendance record and review privileges will show up here.</p>
+                </div>
+            {% else %}
+                <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+                    {% for att in past_attended %}
+                        <div class="card" style="margin-bottom: 0;">
+                            <div class="card-body" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.25rem;">
+                                <div>
+                                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
+                                        <span class="badge badge-success">✓ Attended ({{ att.method }})</span>
+                                        <span style="font-size: 0.8rem; color: var(--text-muted);">
+                                            {{ att.verified_at|date:"M j, Y g:i A" }}
+                                        </span>
+                                    </div>
+                                    <h3 style="font-size: 1.2rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.25rem;">
+                                        <a href="/events/{{ att.event.slug }}/" style="color: inherit;">
+                                            {{ att.event.title }}
+                                        </a>
+                                    </h3>
+                                    <div style="font-size: 0.85rem; color: var(--text-secondary);">
+                                        {{ att.event.venue }}
+                                    </div>
+                                </div>
+
+                                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                    {% if att.user_review %}
+                                        <div style="text-align: right;">
+                                            <div style="font-size: 0.8rem; color: var(--text-muted);">Your Rating:</div>
+                                            <div style="color: #f59e0b; font-weight: 700; font-size: 0.95rem;">
+                                                ★ {{ att.user_review.rating }}/5
+                                            </div>
+                                        </div>
+                                        <a href="/student/review/?event_id={{ att.event.id }}" class="btn btn-sm btn-outline">
+                                            Edit Review
+                                        </a>
+                                    {% else %}
+                                        <a href="/student/review/?event_id={{ att.event.id }}" class="btn btn-sm btn-primary">
+                                            ✍️ Write Review
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

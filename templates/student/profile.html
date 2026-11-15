@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container container-narrow" style="padding-top: 2.5rem; padding-bottom: 4rem;">
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <h1 style="font-size: 1.75rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.25rem;">
+                Student Profile & Interests
+            </h1>
+            <p style="font-size: 0.925rem; color: var(--text-secondary); margin: 0;">
+                Update your academic details and select your favorite event categories to power personalized recommendations.
+            </p>
+        </div>
+        <div>
+            <a href="/student/certificates/" class="btn btn-outline" style="display: flex; align-items: center; gap: 0.4rem; font-weight: 600;">
+                <span>🎓</span> My Certificates
+            </a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-header-title">Academic & Personal Information</h2>
+        </div>
+
+        <div class="card-body">
+            <form action="/student/profile/" method="POST">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label class="form-label" for="full_name">Full Name</label>
+                    <input type="text" id="full_name" name="full_name" class="form-control" value="{{ user.full_name }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="email">Campus Email Address</label>
+                    <input type="email" id="email" class="form-control" value="{{ user.email }}" disabled style="background-color: var(--bg-subtle);">
+                    <div class="form-hint">Email address is managed by university single sign-on.</div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label" for="department">Department / Major</label>
+                        <input type="text" id="department" name="department" class="form-control" placeholder="e.g. Computer Science" value="{{ user.department|default:'' }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="year_of_study">Year of Study</label>
+                        <select id="year_of_study" name="year_of_study" class="form-select">
+                            <option value="1" {% if user.year_of_study == 1 %}selected{% endif %}>1st Year (Freshman)</option>
+                            <option value="2" {% if user.year_of_study == 2 %}selected{% endif %}>2nd Year (Sophomore)</option>
+                            <option value="3" {% if user.year_of_study == 3 %}selected{% endif %}>3rd Year (Junior)</option>
+                            <option value="4" {% if user.year_of_study == 4 %}selected{% endif %}>4th Year (Senior)</option>
+                            <option value="5" {% if user.year_of_study == 5 %}selected{% endif %}>Graduate Student</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="student_id">Student ID / Roll Number</label>
+                    <input type="text" id="student_id" name="student_id" class="form-control" placeholder="e.g. CS-2023-042" value="{{ user.student_id|default:'' }}">
+                </div>
+
+                <!-- Category Interests -->
+                <div class="form-group" style="margin-top: 1.5rem;">
+                    <label class="form-label">Category Interests (Select all that interest you)</label>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.75rem; margin-top: 0.5rem;">
+                        {% for cat in categories %}
+                            <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); cursor: pointer; background: var(--bg-surface);">
+                                <input type="checkbox" name="interests" value="{{ cat.slug }}" {% if cat.slug in user_interests %}checked{% endif %}>
+                                <span style="font-weight: 500; font-size: 0.9rem;">{{ cat.name }}</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div style="margin-top: 2rem; display: flex; gap: 1rem;">
+                    <button type="submit" class="btn btn-primary">
+                        Save Preferences
+                    </button>
+                    <a href="/student/dashboard/" class="btn btn-secondary">
+                        Back to Dashboard
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

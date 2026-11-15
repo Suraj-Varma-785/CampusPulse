@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container container-narrow" style="padding-top: 2.5rem; padding-bottom: 4rem;">
+
+    <div style="margin-bottom: 2rem; text-align: center;">
+        <span class="badge badge-primary" style="margin-bottom: 0.5rem;">Secure Attendance System</span>
+        <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.35rem;">
+            Event Attendance Check-In
+        </h1>
+        <p style="font-size: 0.925rem; color: var(--text-secondary); max-width: 500px; margin: 0 auto;">
+            Verify your presence using the organizer's 10-second rotating QR code or the live 6-digit numeric PIN.
+        </p>
+    </div>
+
+    {% if not registered_events %}
+        <div class="empty-state">
+            <div class="empty-icon">⚠️</div>
+            <h3 class="empty-title">No Confirmed Registrations Found</h3>
+            <p class="empty-desc">You must have an active RSVP for an event before checking in. Please browse upcoming campus events and register first.</p>
+            <a href="/events/" class="btn btn-primary">Discover Events</a>
+        </div>
+    {% else %}
+
+        <!-- Event Selector Dropdown if multiple registrations -->
+        {% if registered_events|length > 1 %}
+            <div style="margin-bottom: 1.5rem; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem;">
+                <label class="form-label" for="select-event" style="margin-bottom: 0.35rem;">Select Event to Check In For:</label>
+                <select id="select-event" class="form-select" onchange="window.location.href='/student/checkin/?event_id=' + this.value">
+                    {% for re in registered_events %}
+                        <option value="{{ re.id }}" {% if selected_event.id == re.id %}selected{% endif %}>
+                            {{ re.title }} {% if re.is_live %}⚡ [Attendance Active]{% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% endif %}
+
+        <!-- Active Event Info Card -->
+        <div class="card" id="student-checkin-wrapper" data-event-id="{{ selected_event.id }}" style="box-shadow: var(--shadow-md);">
+            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <span class="badge badge-primary">{{ selected_event.category.name }}</span>
+                    <h2 class="card-header-title" style="font-size: 1.15rem; margin-top: 0.35rem;">
+                        {{ selected_event.title }}
+                    </h2>
+                    <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.15rem;">
+                        📍 {{ selected_event.venue }}
+                    </div>
+                </div>
+
+                {% if existing_record %}
+                    <span class="badge badge-success">✓ Checked In</span>
+                {% elif selected_event.is_live %}
+                    <span class="badge badge-success" style="animation: pulse 1s infinite;">● Live Session Open</span>
+                {% else %}
+                    <span class="badge badge-neutral">Session Not Started</span>
+                {% endif %}
+            </div>
+
+            <div class="card-body" id="checkin-form-container">
+
+                {% if existing_record %}
+                    <div style="text-align: center; padding: 2.5rem 1rem;">
+                        <div style="width: 72px; height: 72px; border-radius: 50%; background: #d1fae5; color: #059669; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; font-size: 2.2rem; font-weight: bold;">
+                            ✓
+                        </div>
+                        <h3 style="font-size: 1.35rem; font-weight: 800; color: #0f172a; margin-bottom: 0.5rem;">
+                            Attendance Verified!
+                        </h3>
+                        <p style="color: #475569; margin-bottom: 1.5rem;">
+                            You have already checked in for <strong>{{ selected_event.title }}</strong>.
+                        </p>
+                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem; max-width: 400px; margin: 0 auto 2rem; font-size: 0.875rem; color: #64748b;">
+                            Recorded at: <strong>{{ existing_record.verified_at|date:"M j, Y, g:i A" }}</strong> ({{ existing_record.method }})
+                        </div>
+                        <a href="/student/dashboard/" class="btn btn-primary">Return to Student Dashboard</a>
+                    </div>
+                {% elif not selected_event.is_live %}
+                    <div style="text-align: center; padding: 2rem 1rem;">
+                        <div style="font-size: 2.5rem; margin-bottom: 1rem;">⏳</div>
+                        <h3 style="font-size: 1.25rem; font-weight: 700; color: #0f172a; margin-bottom: 0.5rem;">
+                            Attendance Session is Not Active
+                        </h3>
+                        <p style="color: #64748b; max-width: 440px; margin: 0 auto 1.5rem; font-size: 0.9rem;">
+                            The event manager has not started attendance or has concluded the session. Please check with your organizer when check-in begins.
+                        </p>
+                        <button type="button" class="btn btn-secondary" onclick="window.location.reload()">
+                            ↻ Refresh Status
+                        </button>
+                    </div>
+                {% else %}
+                        <div class="tabs-container">
+                            <div class="tabs-nav" style="justify-content: center;">
+                                <button type="button" class="tab-link active" data-tab-target="tab-camera-scan">
+                                    📷 Camera QR Scan
+                                </button>
+                                <button type="button" class="tab-link" data-tab-target="tab-manual-code">
+                                    🔢 6-Digit Manual Code
+                                </button>
+                            </div>
+
+                            <!-- Tab 1: Camera QR Scanner -->
+                            <div id="tab-camera-scan" class="tab-pane active" style="text-align: center;">
+                                <p style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 1.5rem;">
+                                    Point your camera at the manager's live rotating QR code on the podium or screen.
+                                </p>
+
+                                <div id="camera-error-notice" class="alert alert-warning" style="display: none; text-align: left;"></div>
+
+                                <div style="margin-bottom: 1.5rem;">
+                                    <button type="button" id="btn-start-camera" class="btn btn-primary">
+                                        📷 Start Camera Scanner
+                                    </button>
+                                    <button type="button" id="btn-stop-camera" class="btn btn-secondary" style="display: none;">
+                                        Stop Camera
+                                    </button>
+                                </div>
+
+                                <div id="camera-scanner-box" style="display: none; max-width: 380px; margin: 0 auto; position: relative; border-radius: var(--radius-lg); overflow: hidden; border: 2px solid var(--primary); box-shadow: var(--shadow-lg);">
+                                    <video id="qr-video" style="width: 100%; height: auto; display: block;"></video>
+                                    <canvas id="qr-canvas-hidden" style="display: none;"></canvas>
+                                    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 200px; height: 200px; border: 2px dashed rgba(255, 255, 255, 0.8); border-radius: 12px; pointer-events: none;"></div>
+                                </div>
+                            </div>
+
+                            <!-- Tab 2: Manual Code Entry Fallback -->
+                            <div id="tab-manual-code" class="tab-pane" style="max-width: 360px; margin: 0 auto; text-align: center;">
+                                <p style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 1.5rem;">
+                                    If camera scanning is unavailable, enter the 6-digit rotating PIN displayed on the organizer's screen.
+                                </p>
+
+                                <form id="form-manual-checkin">
+                                    <div class="form-group">
+                                        <input type="text" id="manual-attendance-code" class="form-control" placeholder="000000" maxlength="6" pattern="[0-9]{6}" autocomplete="off" inputmode="numeric" style="font-family: var(--font-mono); font-size: 2.2rem; font-weight: 800; text-align: center; letter-spacing: 0.25em; padding: 0.5rem; height: 64px;" required autofocus>
+                                        <div class="form-hint">Codes rotate every 10 seconds. Enter the current active code.</div>
+                                    </div>
+
+                                    <button type="submit" id="btn-submit-code" class="btn btn-primary btn-block" style="padding: 0.85rem; font-size: 1rem; margin-top: 1rem;">
+                                        Verify Attendance
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                </div>
+            </div>
+
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/attendance-scanner.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,516 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="padding-top: 2.5rem; padding-bottom: 5rem;">
+
+    <!-- Breadcrumb -->
+    <nav style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        <a href="/" style="color: inherit;">Home</a>
+        <span>›</span>
+        <a href="/events/" style="color: inherit;">Events</a>
+        <span>›</span>
+        <a href="/events/?category={{ event.category.slug }}" style="color: inherit;">{{ event.category.name }}</a>
+        <span>›</span>
+        <span style="color: var(--text-primary); font-weight: 500;">{{ event.title }}</span>
+    </nav>
+
+    <!-- Manager Toolbar Banner (If user is event owner) -->
+    {% if is_manager_owner %}
+        <div style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: var(--radius-lg); padding: 1rem 1.5rem; margin-bottom: 2rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <span class="badge badge-primary">Event Manager Mode</span>
+                <strong style="margin-left: 0.5rem; font-size: 0.95rem;">You own and manage this event.</strong>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;">
+                <a href="/events/{{ event.id }}/chat/" class="btn btn-sm btn-primary">
+                    💬 Group Chat & Announcements
+                </a>
+                {% if event.status != 'COMPLETED' %}
+                    <a href="/manager/attendance/?event_id={{ event.id }}" class="btn btn-sm btn-primary">
+                        ⚡ Live QR Attendance
+                    </a>
+                    <form action="/events/{{ event.id }}/end/" method="POST" style="display: inline;" onsubmit="return confirm('End event now? This will permanently close attendance and issue certificates to verified attendees.');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-danger" style="font-weight: 600;">
+                            ⏹ End Event & Issue Certificates
+                        </button>
+                    </form>
+                {% else %}
+                    <span class="badge badge-success">✓ Event Completed</span>
+                    <a href="/events/{{ event.id }}/report/docx/" class="btn btn-sm btn-success" style="font-weight: 600;">
+                        📄 Download Final Report (.docx)
+                    </a>
+                {% endif %}
+                <a href="/manager/attendance-export/?event_id={{ event.id }}" class="btn btn-sm btn-secondary">
+                    📊 Export Excel (.xlsx)
+                </a>
+                <a href="/manager/gallery/?event_id={{ event.id }}" class="btn btn-sm btn-secondary">
+                    📷 Photos ({{ photos|length }})
+                </a>
+                <a href="/manager/retrospective/?event_id={{ event.id }}" class="btn btn-sm btn-secondary">
+                    📝 Retrospective
+                </a>
+                <a href="/manager/credits/?event_id={{ event.id }}" class="btn btn-sm btn-secondary">
+                    👥 Team Credits
+                </a>
+                <a href="/manager/event-edit/{{ event.id }}/" class="btn btn-sm btn-outline">
+                    Edit Event
+                </a>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Main Event Hero Card -->
+    <div class="card" style="margin-bottom: 2.5rem; border-radius: var(--radius-xl); overflow: hidden;">
+        <div style="width: 100%; height: 320px; background: linear-gradient(135deg, #4f46e5 0%, #312e81 100%); display: flex; align-items: center; justify-content: center; position: relative; color: #ffffff; padding: 2rem; text-align: center;">
+            <div style="position: absolute; top: 1.25rem; left: 1.25rem; display: flex; gap: 0.5rem;">
+                <span class="badge badge-primary" style="background: rgba(255, 255, 255, 0.9); color: var(--primary);">
+                    {{ event.category.name }}
+                </span>
+                {% if event.status == 'COMPLETED' %}
+                    <span class="badge badge-success" style="background: rgba(255, 255, 255, 0.9); color: #059669;">
+                        ✓ Completed
+                    </span>
+                {% endif %}
+            </div>
+
+            <button type="button" class="card-bookmark-btn btn-bookmark-toggle {% if is_bookmarked %}saved{% endif %}" data-event-id="{{ event.id }}" style="top: 1.25rem; right: 1.25rem; width: 40px; height: 40px;" title="Bookmark Event">
+                ♥
+            </button>
+
+            <div>
+                <h1 style="font-size: 2.25rem; font-weight: 800; line-height: 1.2; max-width: 800px; margin-bottom: 1rem;">
+                    {{ event.title }}
+                </h1>
+                <p style="font-size: 1.1rem; opacity: 0.9; max-width: 700px; margin: 0 auto;">
+                    {{ event.summary }}
+                </p>
+            </div>
+        </div>
+
+        <div class="card-body" style="padding: 2rem;">
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2.5rem;">
+                
+                <!-- Left Details Column -->
+                <div>
+                    <!-- Highlights Info Bar -->
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.25rem; background: var(--bg-subtle); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 2rem;">
+                        <div>
+                            <div style="font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 0.25rem;">Date & Time</div>
+                            <div style="font-weight: 700; font-size: 0.95rem; color: var(--text-primary);">
+                                {{ event.start_time|date:"M j, Y" }}
+                            </div>
+                            <div style="font-size: 0.825rem; color: var(--text-secondary);">
+                                {{ event.start_time|date:"g:i A" }} - {{ event.end_time|date:"g:i A" }}
+                            </div>
+                        </div>
+
+                        <div>
+                            <div style="font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 0.25rem;">Location & Venue</div>
+                            <div style="font-weight: 700; font-size: 0.95rem; color: var(--text-primary);">
+                                {{ event.venue }}
+                            </div>
+                            {% if event.map_link %}
+                                <a href="{{ event.map_link }}" target="_blank" rel="noopener noreferrer" style="font-size: 0.825rem;">
+                                    View Venue Map ↗
+                                </a>
+                            {% endif %}
+                        </div>
+
+                        <div>
+                            <div style="font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 0.25rem;">Organizer</div>
+                            <div style="font-weight: 700; font-size: 0.95rem; color: var(--text-primary);">
+                                {{ event.manager.full_name }}
+                            </div>
+                            <div style="font-size: 0.825rem; color: var(--text-secondary);">
+                                Verified Event Manager
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Full Description -->
+                    <section style="margin-bottom: 2.5rem;">
+                        <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1rem; color: var(--text-primary);">
+                            About This Event
+                        </h3>
+                        <div style="font-size: 1rem; line-height: 1.7; color: var(--text-secondary); white-space: pre-line;">
+                            {{ event.description }}
+                        </div>
+                    </section>
+
+                    <!-- Eligibility & Requirements -->
+                    <section style="margin-bottom: 2.5rem; background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem;">
+                        <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem; color: var(--text-primary);">
+                            Participation Details
+                        </h4>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
+                            <div>
+                                <div style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Eligibility Criteria</div>
+                                <div style="font-size: 0.925rem; font-weight: 500; color: var(--text-primary); margin-top: 0.25rem;">
+                                    {{ event.eligibility|default:'Open to all students' }}
+                                </div>
+                            </div>
+                            <div>
+                                <div style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Required Materials</div>
+                                <div style="font-size: 0.925rem; font-weight: 500; color: var(--text-primary); margin-top: 0.25rem;">
+                                    {{ event.required_materials|default:'None' }}
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Event Tags -->
+                    {% if event.tag_list %}
+                        <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 2.5rem;">
+                            {% for t in event.tag_list %}
+                                <span class="badge badge-neutral" style="font-size: 0.8rem;">
+                                    #{{ t }}
+                                </span>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <!-- FAQs Section -->
+                    {% if faqs %}
+                        <section style="margin-bottom: 2.5rem;">
+                            <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.25rem; color: var(--text-primary);">
+                                Frequently Asked Questions
+                            </h3>
+                            <div style="display: flex; flex-direction: column; gap: 0.85rem;">
+                                {% for faq in faqs %}
+                                    <div style="border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem 1.25rem; background: var(--bg-surface);">
+                                        <div style="font-weight: 700; font-size: 0.95rem; color: var(--text-primary); margin-bottom: 0.35rem;">
+                                            Q: {{ faq.question }}
+                                        </div>
+                                        <div style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;">
+                                            {{ faq.answer }}
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </section>
+                    {% endif %}
+
+                    <!-- Team & Contributor Credits -->
+                    {% if credits %}
+                        <section style="margin-bottom: 2.5rem;">
+                            <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.25rem; color: var(--text-primary);">
+                                Organizer & Contributor Credits
+                            </h3>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem;">
+                                {% for cred in credits %}
+                                    <div style="border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem; background: var(--bg-surface);">
+                                        <div style="font-weight: 700; font-size: 0.95rem; color: var(--text-primary);">
+                                            {{ cred.name }}
+                                        </div>
+                                        <div style="font-size: 0.8rem; font-weight: 600; color: var(--primary); margin-bottom: 0.35rem;">
+                                            {{ cred.role }}
+                                        </div>
+                                        {% if cred.contribution %}
+                                            <div style="font-size: 0.825rem; color: var(--text-secondary); line-height: 1.4;">
+                                                {{ cred.contribution }}
+                                            </div>
+                                        {% endif %}
+                                        {% if cred.public_link %}
+                                            <a href="{{ cred.public_link }}" target="_blank" rel="noopener noreferrer" style="display: inline-block; font-size: 0.775rem; margin-top: 0.4rem;">
+                                                View Profile ↗
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </section>
+                    {% endif %}
+
+                    <!-- Published Photo Gallery -->
+                    {% if photos %}
+                        <section style="margin-bottom: 2.5rem;">
+                            <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.25rem; color: var(--text-primary);">
+                                Event Photo Gallery ({{ photos|length }})
+                            </h3>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem;">
+                                {% for photo in photos %}
+                                    <div style="border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow: hidden; background: #ffffff;">
+                                        <div style="aspect-ratio: 4 / 3; background: #f1f5f9; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; color: #64748b; padding: 0.5rem; text-align: center;">
+                                            {{ photo.original_name }}
+                                        </div>
+                                        {% if photo.caption %}
+                                            <div style="padding: 0.6rem; font-size: 0.8rem; color: var(--text-secondary);">
+                                                {{ photo.caption }}
+                                            </div>
+                                        {% endif %}
+                                        {% if photo.location_name %}
+                                            <div style="padding: 0 0.6rem 0.6rem; font-size: 0.725rem; color: var(--text-muted);">
+                                                📍 {{ photo.location_name }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </section>
+                    {% endif %}
+
+                    <!-- Published Retrospective Report -->
+                    {% if retrospective %}
+                        <section style="margin-bottom: 2.5rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-lg); padding: 1.75rem;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
+                                <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary);">
+                                    Official Post-Event Retrospective Report
+                                </h3>
+                                <span class="badge badge-success">Published by Organizer</span>
+                            </div>
+
+                            <div style="margin-bottom: 1.25rem;">
+                                <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--primary); margin-bottom: 0.35rem;">Executive Overview</h4>
+                                <p style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.6;">{{ retrospective.overview }}</p>
+                            </div>
+
+                            {% if retrospective.outcomes %}
+                                <div style="margin-bottom: 1.25rem;">
+                                    <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--primary); margin-bottom: 0.35rem;">Key Outcomes & Achievements</h4>
+                                    <p style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.6;">{{ retrospective.outcomes }}</p>
+                                </div>
+                            {% endif %}
+
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+                                {% if retrospective.what_went_well %}
+                                    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: var(--radius-md); padding: 1rem;">
+                                        <h5 style="font-size: 0.875rem; font-weight: 700; color: #059669; margin-bottom: 0.5rem;">✓ What Went Well</h5>
+                                        <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; white-space: pre-line;">{{ retrospective.what_went_well }}</p>
+                                    </div>
+                                {% endif %}
+
+                                {% if retrospective.challenges %}
+                                    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: var(--radius-md); padding: 1rem;">
+                                        <h5 style="font-size: 0.875rem; font-weight: 700; color: #d97706; margin-bottom: 0.5rem;">⚠ Challenges Encountered</h5>
+                                        <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; white-space: pre-line;">{{ retrospective.challenges }}</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            {% if retrospective.recommendations %}
+                                <div>
+                                    <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--primary); margin-bottom: 0.35rem;">Recommendations for Next Iteration</h4>
+                                    <p style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.6; white-space: pre-line;">{{ retrospective.recommendations }}</p>
+                                </div>
+                            {% endif %}
+                        </section>
+                    {% endif %}
+
+                    <!-- Reviews & Feedback Section -->
+                    <section style="margin-bottom: 2.5rem;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
+                            <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary);">
+                                Verified Attendee Reviews 
+                                {% if avg_rating %}
+                                    <span style="color: #f59e0b; font-size: 1.1rem; margin-left: 0.5rem;">★ {{ avg_rating }}/5</span>
+                                {% endif %}
+                            </h3>
+
+                            {% if user.is_authenticated and is_student and user_attendance %}
+                                <a href="/student/review/?event_id={{ event.id }}" class="btn btn-sm btn-outline">
+                                    ✍️ Write / Edit Your Review
+                                </a>
+                            {% endif %}
+                        </div>
+
+                        {% if not reviews %}
+                            <div style="padding: 1.5rem; background: var(--bg-surface); border: 1px dashed var(--border-color); border-radius: var(--radius-md); text-align: center; color: var(--text-muted); font-size: 0.9rem;">
+                                No reviews submitted yet. Students with verified attendance can post feedback.
+                            </div>
+                        {% else %}
+                            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                                {% for rev in reviews %}
+                                    <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.25rem;">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                            <div>
+                                                <strong>{{ rev.student.full_name }}</strong>
+                                                <span style="font-size: 0.8rem; color: var(--text-muted); margin-left: 0.5rem;">
+                                                    ({{ rev.student.department|default:'Student' }})
+                                                </span>
+                                            </div>
+                                            <div style="color: #f59e0b; font-weight: 700; font-size: 0.95rem;">
+                                                ★ {{ rev.rating }}/5
+                                            </div>
+                                        </div>
+
+                                        <p style="font-size: 0.925rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 0.75rem;">
+                                            {{ rev.feedback }}
+                                        </p>
+
+                                        {% if rev.manager_response %}
+                                            <div style="background: var(--primary-subtle); border-left: 3px solid var(--primary); padding: 0.75rem 1rem; border-radius: 0 var(--radius-md) var(--radius-md) 0; margin-top: 0.75rem;">
+                                                <div style="font-size: 0.775rem; font-weight: 700; color: var(--primary); text-transform: uppercase;">
+                                                    Response from Event Organizer ({{ rev.responded_at|date:"M j" }})
+                                                </div>
+                                                <div style="font-size: 0.875rem; color: var(--text-primary); margin-top: 0.25rem;">
+                                                    {{ rev.manager_response }}
+                                                </div>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </section>
+
+                </div>
+
+                <!-- Right Action & RSVP Sidebar -->
+                <div>
+                    <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-xl); padding: 1.75rem; box-shadow: var(--shadow-md); position: sticky; top: 90px;">
+                        
+                        <!-- RSVP Capacity Status -->
+                        <div style="margin-bottom: 1.5rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.35rem;">
+                                <span style="font-size: 0.825rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Registration Capacity</span>
+                                <span class="spots-badge {% if event.spots_left <= 5 %}full{% endif %}" style="font-size: 0.85rem;">
+                                    {% if event.spots_left > 0 %}{{ event.spots_left }} spots remaining{% else %}Event Full{% endif %}
+                                </span>
+                            </div>
+                            <div class="capacity-bar" style="height: 8px;">
+                                <div class="capacity-fill" style="width: {% widthratio event.rsvp_count event.capacity 100 %}%;"></div>
+                            </div>
+                            <div style="font-size: 0.775rem; color: var(--text-muted); margin-top: 0.35rem;">
+                                {{ event.rsvp_count }} of {{ event.capacity }} registered
+                            </div>
+                        </div>
+
+                        <!-- Registration Deadline -->
+                        <div style="background: var(--bg-subtle); border-radius: var(--radius-md); padding: 0.85rem; margin-bottom: 1.5rem; font-size: 0.825rem;">
+                            <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 0.15rem;">RSVP Deadline:</div>
+                            <div style="color: var(--text-secondary);">
+                                {{ event.registration_deadline|date:"M j, Y • g:i A" }}
+                            </div>
+                        </div>
+
+                        <!-- Active Attendance Notice (if live right now!) -->
+                        {% if active_attendance_session %}
+                            <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: var(--radius-md); padding: 1rem; margin-bottom: 1.5rem; text-align: center;">
+                                <div style="color: #059669; font-weight: 800; font-size: 0.95rem; display: flex; align-items: center; justify-content: center; gap: 0.4rem; margin-bottom: 0.25rem;">
+                                    <span style="animation: pulse 1s infinite;">●</span> Attendance Session Active!
+                                </div>
+                                <div style="font-size: 0.8rem; color: #065f46; margin-bottom: 0.75rem;">
+                                    The 10-second rotating QR check-in is running for this event.
+                                </div>
+                                {% if user_rsvp and user_rsvp.status == 'REGISTERED' %}
+                                    <a href="/student/checkin/?event_id={{ event.id }}" class="btn btn-sm btn-primary btn-block">
+                                        ⚡ Check In Now (Scan / PIN)
+                                    </a>
+                                {% else %}
+                                    <div style="font-size: 0.775rem; color: var(--danger); font-weight: 600;">
+                                        Register below to participate in attendance.
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+
+                        <!-- User Attendance Confirmed Status -->
+                        {% if user_attendance %}
+                            <div style="background: var(--success-light); border: 1px solid #a7f3d0; border-radius: var(--radius-md); padding: 0.85rem; margin-bottom: 1.5rem; text-align: center;">
+                                <div style="color: var(--success); font-weight: 700; font-size: 0.9rem;">
+                                    ✓ You Attended This Event
+                                </div>
+                                <div style="font-size: 0.775rem; color: #065f46; margin-top: 0.2rem;">
+                                    Recorded at {{ user_attendance.verified_at|date:"g:i A, M j" }} via {{ user_attendance.method }}
+                                </div>
+                                {% if user_certificate %}
+                                    <div style="margin-top: 0.6rem;">
+                                        <a href="/student/certificates/{{ user_certificate.id }}/" class="btn btn-sm btn-success" style="font-size: 0.8rem; width: 100%;">
+                                            🎓 View Attendance Certificate
+                                        </a>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+
+                        {% if user.is_authenticated %}
+                            <div style="margin-bottom: 1.25rem;">
+                                <a href="/events/{{ event.id }}/chat/" class="btn btn-outline btn-block" style="font-size: 0.85rem; font-weight: 600;">
+                                    💬 Event Group Chat & Updates
+                                </a>
+                            </div>
+                        {% endif %}
+
+                        <!-- RSVP Primary Actions -->
+                        {% if event.status == 'COMPLETED' %}
+                            <button type="button" class="btn btn-secondary btn-block" disabled>
+                                Event Concluded
+                            </button>
+                        {% elif not user.is_authenticated %}
+                            <a href="/login/?redirect={{ request.get_full_path|urlencode }}" class="btn btn-primary btn-block">
+                                Sign In to RSVP
+                            </a>
+                            <div style="text-align: center; margin-top: 0.6rem; font-size: 0.8rem; color: var(--text-muted);">
+                                Free instant sign-in for university students
+                            </div>
+                        {% elif is_student %}
+                            {% if user_rsvp and user_rsvp.status == 'REGISTERED' %}
+                                <div style="background: var(--primary-subtle); border: 1px solid var(--primary-light); border-radius: var(--radius-md); padding: 1rem; text-align: center; margin-bottom: 1rem;">
+                                    <div style="color: var(--primary); font-weight: 700; font-size: 0.95rem;">
+                                        ✓ You Are Registered!
+                                    </div>
+                                    <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                                        Your spot is secured. Show up on time for QR check-in.
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-outline btn-block btn-rsvp-toggle" data-event-id="{{ event.id }}" data-rsvp-action="cancel">
+                                    Cancel Registration
+                                </button>
+                            {% elif event.spots_left <= 0 %}
+                                <button type="button" class="btn btn-secondary btn-block" disabled>
+                                    Event at Full Capacity
+                                </button>
+                            {% else %}
+                                <button type="button" class="btn btn-primary btn-block btn-rsvp-toggle" data-event-id="{{ event.id }}" data-rsvp-action="register">
+                                    Confirm RSVP (Free)
+                                </button>
+                            {% endif %}
+                        {% elif is_manager %}
+                            <div style="font-size: 0.85rem; color: var(--text-muted); text-align: center;">
+                                Signed in as Event Manager
+                            </div>
+                        {% endif %}
+
+                        <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 1.5rem 0;">
+
+                        <!-- Gemini Grounded FAQ Assistant Box -->
+                        <div>
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+                                <strong style="font-size: 0.9rem; color: var(--text-primary); display: flex; align-items: center; gap: 0.35rem;">
+                                    <span>🤖</span> Event FAQ Assistant
+                                </strong>
+                                <span class="badge badge-info" style="font-size: 0.65rem;">Gemini AI</span>
+                            </div>
+                            <p style="font-size: 0.775rem; color: var(--text-secondary); margin-bottom: 0.75rem;">
+                                Have questions about this specific event? Ask below for grounded answers from official event details.
+                            </p>
+
+                            <div id="ai-chat-log" style="max-height: 180px; overflow-y: auto; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.75rem; margin-bottom: 0.75rem; font-size: 0.825rem;">
+                                <div style="color: var(--text-muted); text-align: center; padding: 0.5rem 0;">
+                                    Ask anything about times, venue, required gear, or eligibility!
+                                </div>
+                            </div>
+
+                            <form id="ai-faq-form" data-event-id="{{ event.id }}" style="display: flex; gap: 0.4rem;">
+                                <input type="text" id="ai-faq-input" class="form-control" placeholder="Ask a question..." style="font-size: 0.825rem; padding: 0.45rem 0.65rem;" required>
+                                <button type="submit" class="btn btn-sm btn-primary" style="padding: 0.45rem 0.75rem;">
+                                    Ask
+                                </button>
+                            </form>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/ai-assistant.js' %}"></script>
+{% endblock %}

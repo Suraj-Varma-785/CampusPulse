@@ -1,0 +1,872 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block extra_head %}
+<style>
+/* CampusPulse Calendar Modern Styles */
+.calendar-wrapper {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+@media (max-width: 992px) {
+    .calendar-wrapper {
+        grid-template-columns: 1fr;
+    }
+}
+
+.calendar-header-card {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xl);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.calendar-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.calendar-nav-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    background: #ffffff;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.calendar-nav-btn:hover {
+    background: var(--bg-subtle);
+    border-color: var(--border-hover);
+}
+
+.calendar-title {
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    min-width: 220px;
+}
+
+.view-tabs {
+    display: inline-flex;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 0.25rem;
+    gap: 0.25rem;
+}
+
+.view-tab-btn {
+    border: none;
+    background: transparent;
+    padding: 0.45rem 1rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.view-tab-btn.active {
+    background: #ffffff;
+    color: var(--primary);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* Month Grid */
+.calendar-card {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+}
+
+.weekday-header {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    background: var(--bg-subtle);
+    border-bottom: 1px solid var(--border-color);
+    text-align: center;
+    font-size: 0.775rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+}
+
+.weekday-cell {
+    padding: 0.75rem 0.25rem;
+}
+
+.calendar-month-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.calendar-day-cell {
+    min-height: 105px;
+    border-right: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+    padding: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    transition: background 0.12s ease;
+    background: #ffffff;
+    position: relative;
+}
+
+.calendar-day-cell:nth-child(7n) {
+    border-right: none;
+}
+
+.calendar-day-cell:hover {
+    background: #f8fafc;
+}
+
+.calendar-day-cell.other-month {
+    background: #fafbfc;
+    color: #cbd5e1;
+    opacity: 0.6;
+}
+
+.calendar-day-cell.today {
+    background: #f0f7ff;
+}
+
+.calendar-day-cell.selected {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+    background: #eef2ff !important;
+}
+
+.calendar-day-cell.has-events {
+    background: #ffffff;
+}
+
+.day-number-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.35rem;
+}
+
+.day-number {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+}
+
+.calendar-day-cell.today .day-number {
+    background: var(--primary);
+    color: #ffffff;
+}
+
+.event-count-badge {
+    font-size: 0.65rem;
+    font-weight: 800;
+    background: #e0e7ff;
+    color: #4338ca;
+    padding: 0.1rem 0.35rem;
+    border-radius: 999px;
+}
+
+.day-events-pills {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    overflow: hidden;
+}
+
+.event-pill {
+    font-size: 0.725rem;
+    font-weight: 600;
+    padding: 0.2rem 0.45rem;
+    border-radius: var(--radius-sm);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: transform 0.1s ease;
+}
+
+.event-pill:hover {
+    transform: scale(1.02);
+}
+
+.pill-tech { background: #e0e7ff; color: #3730a3; border-color: #c7d2fe; }
+.pill-cult { background: #fae8ff; color: #86198f; border-color: #f5d0fe; }
+.pill-sport { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+.pill-acad { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+.pill-social { background: #ffe4e6; color: #9f1239; border-color: #fecdd3; }
+.pill-default { background: #f1f5f9; color: #334155; border-color: #e2e8f0; }
+
+/* Week View */
+.calendar-week-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    min-height: 400px;
+}
+
+.week-day-col {
+    border-right: 1px solid var(--border-color);
+    padding: 0.75rem 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.week-day-col:last-child {
+    border-right: none;
+}
+
+.week-day-header {
+    text-align: center;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.week-day-name {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.week-day-num {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.week-day-col.today .week-day-num {
+    color: var(--primary);
+}
+
+/* Agenda View */
+.agenda-list {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.agenda-date-group {
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 1.25rem;
+}
+
+.agenda-date-group:last-child {
+    border-bottom: none;
+}
+
+.agenda-date-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.agenda-event-card {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.25rem;
+    margin-bottom: 0.65rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    text-decoration: none;
+    color: inherit;
+}
+
+.agenda-event-card:hover {
+    border-color: var(--primary);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+/* Sidebar Drawer */
+.calendar-sidebar {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xl);
+    padding: 1.5rem;
+    box-shadow: var(--shadow-sm);
+}
+
+.sidebar-heading {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin-bottom: 0.25rem;
+}
+
+.sidebar-subtext {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 1.25rem;
+}
+
+.day-event-item {
+    background: var(--bg-subtle);
+    border-radius: var(--radius-md);
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.65rem;
+    border-left: 3px solid var(--primary);
+    cursor: pointer;
+    transition: transform 0.1s ease;
+}
+
+.day-event-item:hover {
+    transform: translateX(2px);
+    background: #f1f5f9;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem; padding-bottom: 4rem;">
+
+    <!-- Page Title & Filters Bar -->
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                <span class="badge badge-primary">Schedule & Discovery</span>
+                <span class="badge" style="background: #eef2ff; color: #4338ca;">Live Campus Events</span>
+            </div>
+            <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+                Campus Events Calendar
+            </h1>
+            <p style="font-size: 0.95rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">
+                Interactive schedule of university workshops, hackathons, guest lectures, sports, and cultural festivals.
+            </p>
+        </div>
+
+        <!-- Filter Dropdowns -->
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <div>
+                <select id="filter-category" class="form-control" style="font-size: 0.875rem; padding: 0.45rem 1rem;" onchange="loadEvents();">
+                    <option value="all">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.slug }}">{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <select id="filter-status" class="form-control" style="font-size: 0.875rem; padding: 0.45rem 1rem;" onchange="loadEvents();">
+                    <option value="all">All Statuses</option>
+                    <option value="PUBLISHED" selected>Upcoming / Active</option>
+                    <option value="COMPLETED">Completed</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Calendar Navigation & View Bar -->
+    <div class="calendar-header-card">
+        <div class="calendar-controls">
+            <button type="button" class="calendar-nav-btn" onclick="prevPeriod();" title="Previous period">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <button type="button" class="calendar-nav-btn" onclick="nextPeriod();" title="Next period">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="goToToday();" style="font-weight: 700;">
+                Today
+            </button>
+            <div id="calendar-header-title" class="calendar-title">Loading...</div>
+        </div>
+
+        <div class="view-tabs">
+            <button type="button" class="view-tab-btn active" id="tab-month" onclick="switchView('month');">Month</button>
+            <button type="button" class="view-tab-btn" id="tab-week" onclick="switchView('week');">Week</button>
+            <button type="button" class="view-tab-btn" id="tab-agenda" onclick="switchView('agenda');">Agenda</button>
+        </div>
+    </div>
+
+    <!-- Main Layout: Grid + Day Detail Sidebar -->
+    <div class="calendar-wrapper">
+
+        <!-- Calendar Display Container -->
+        <div class="calendar-card" id="calendar-main-card">
+            <!-- Rendered by JS: Month View / Week View / Agenda View -->
+            <div id="calendar-view-container">
+                <div style="text-align: center; padding: 4rem; color: var(--text-muted);">
+                    Loading campus events...
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar: Selected Day & Event Details Drawer -->
+        <div class="calendar-sidebar">
+            <div id="sidebar-day-section">
+                <div class="sidebar-heading" id="sidebar-date-heading">Selected Day</div>
+                <div class="sidebar-subtext" id="sidebar-date-subtext">Click on any date cell to view all scheduled events.</div>
+                <div id="sidebar-events-list">
+                    <p style="font-size: 0.875rem; color: var(--text-muted);">Select a date on the calendar to see events.</p>
+                </div>
+            </div>
+
+            <!-- Legend Section -->
+            <div style="margin-top: 2rem; border-top: 1px solid var(--border-color); padding-top: 1.25rem;">
+                <div style="font-size: 0.775rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted); margin-bottom: 0.75rem;">
+                    Category Legend
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.8rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <span style="width: 12px; height: 12px; border-radius: 3px; background: #c7d2fe;"></span>
+                        <span>Technical / Workshops</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <span style="width: 12px; height: 12px; border-radius: 3px; background: #f5d0fe;"></span>
+                        <span>Cultural / Arts</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <span style="width: 12px; height: 12px; border-radius: 3px; background: #bbf7d0;"></span>
+                        <span>Sports & Fitness</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <span style="width: 12px; height: 12px; border-radius: 3px; background: #fde68a;"></span>
+                        <span>Academic / Seminar</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Quick Event Preview Modal -->
+<div id="event-preview-modal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 1050; align-items: center; justify-content: center; padding: 1rem;">
+    <div style="background: #ffffff; border-radius: var(--radius-xl); max-width: 500px; width: 100%; padding: 2rem; box-shadow: var(--shadow-xl); position: relative; animation: modalPop 0.15s ease;">
+        <button type="button" onclick="closeEventModal();" style="position: absolute; top: 1.25rem; right: 1.25rem; border: none; background: transparent; font-size: 1.25rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+            <span id="modal-category-badge" class="badge badge-primary">Category</span>
+            <span id="modal-status-badge" class="badge badge-success">Status</span>
+        </div>
+        <h2 id="modal-title" style="font-size: 1.35rem; font-weight: 800; color: var(--text-primary); margin: 0 0 0.5rem 0;">Event Title</h2>
+        <div style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+            Organized by <strong id="modal-manager">Campus Authority</strong>
+        </div>
+
+        <div style="background: var(--bg-subtle); padding: 1rem; border-radius: var(--radius-md); font-size: 0.875rem; margin-bottom: 1.25rem; display: flex; flex-direction: column; gap: 0.45rem;">
+            <div>📅 <strong id="modal-date">Date</strong> • <span id="modal-time">Time</span></div>
+            <div>📍 <span id="modal-venue">Venue</span></div>
+            <div>👥 Capacity: <span id="modal-capacity">100</span> attendees</div>
+        </div>
+
+        <p id="modal-summary" style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 1.5rem;">
+            Event summary description.
+        </p>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+            <button type="button" class="btn btn-secondary" onclick="closeEventModal();">Close</button>
+            <a id="modal-view-link" href="#" class="btn btn-primary">Open Event Page →</a>
+        </div>
+    </div>
+</div>
+
+<script>
+// State
+var currentDate = new Date();
+var selectedDate = new Date();
+var currentView = 'month'; // 'month', 'week', 'agenda'
+var loadedEvents = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadEvents();
+});
+
+function loadEvents() {
+    var cat = document.getElementById('filter-category').value;
+    var status = document.getElementById('filter-status').value;
+    var url = '/api/calendar/events/?category=' + encodeURIComponent(cat) + '&status=' + encodeURIComponent(status);
+
+    fetch(url)
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            loadedEvents = data.events || [];
+            renderCurrentView();
+            updateSidebarDayEvents(selectedDate);
+        })
+        .catch(function(err) {
+            console.error('Failed to load events:', err);
+            document.getElementById('calendar-view-container').innerHTML =
+                '<div style="text-align: center; padding: 3rem; color: #b91c1c;">Failed to load events calendar.</div>';
+        });
+}
+
+function switchView(viewName) {
+    currentView = viewName;
+    document.querySelectorAll('.view-tab-btn').forEach(function(btn) { btn.classList.remove('active'); });
+    var activeBtn = document.getElementById('tab-' + viewName);
+    if (activeBtn) activeBtn.classList.add('active');
+    renderCurrentView();
+}
+
+function prevPeriod() {
+    if (currentView === 'month') {
+        currentDate.setMonth(currentDate.getMonth() - 1);
+    } else if (currentView === 'week') {
+        currentDate.setDate(currentDate.getDate() - 7);
+    } else {
+        currentDate.setMonth(currentDate.getMonth() - 1);
+    }
+    renderCurrentView();
+}
+
+function nextPeriod() {
+    if (currentView === 'month') {
+        currentDate.setMonth(currentDate.getMonth() + 1);
+    } else if (currentView === 'week') {
+        currentDate.setDate(currentDate.getDate() + 7);
+    } else {
+        currentDate.setMonth(currentDate.getMonth() + 1);
+    }
+    renderCurrentView();
+}
+
+function goToToday() {
+    currentDate = new Date();
+    selectedDate = new Date();
+    renderCurrentView();
+    updateSidebarDayEvents(selectedDate);
+}
+
+function renderCurrentView() {
+    if (currentView === 'month') {
+        renderMonthView();
+    } else if (currentView === 'week') {
+        renderWeekView();
+    } else if (currentView === 'agenda') {
+        renderAgendaView();
+    }
+}
+
+// Helpers
+function formatDateKey(d) {
+    var year = d.getFullYear();
+    var month = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return year + '-' + month + '-' + day;
+}
+
+function isSameDay(d1, d2) {
+    return d1.getFullYear() === d2.getFullYear() &&
+           d1.getMonth() === d2.getMonth() &&
+           d1.getDate() === d2.getDate();
+}
+
+function getEventsForDate(dateObj) {
+    var key = formatDateKey(dateObj);
+    return loadedEvents.filter(function(ev) {
+        if (!ev.start_date) return false;
+        var startKey = ev.start_date;
+        var endKey = ev.end_date || startKey;
+        return key >= startKey && key <= endKey;
+    });
+}
+
+function getPillClass(catSlug) {
+    var s = (catSlug || '').toLowerCase();
+    if (s.includes('tech') || s.includes('code') || s.includes('hack')) return 'pill-tech';
+    if (s.includes('cult') || s.includes('art') || s.includes('music')) return 'pill-cult';
+    if (s.includes('sport') || s.includes('fit') || s.includes('game')) return 'pill-sport';
+    if (s.includes('acad') || s.includes('sem') || s.includes('conf')) return 'pill-acad';
+    if (s.includes('soc') || s.includes('club')) return 'pill-social';
+    return 'pill-default';
+}
+
+// 1. Month View
+function renderMonthView() {
+    var year = currentDate.getFullYear();
+    var month = currentDate.getMonth();
+
+    var monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    document.getElementById('calendar-header-title').textContent = monthNames[month] + " " + year;
+
+    var firstDay = new Date(year, month, 1).getDay();
+    var daysInMonth = new Date(year, month + 1, 0).getDate();
+    var daysInPrevMonth = new Date(year, month, 0).getDate();
+
+    var html = '<div class="weekday-header">' +
+        '<div class="weekday-cell">Sun</div><div class="weekday-cell">Mon</div><div class="weekday-cell">Tue</div>' +
+        '<div class="weekday-cell">Wed</div><div class="weekday-cell">Thu</div><div class="weekday-cell">Fri</div>' +
+        '<div class="weekday-cell">Sat</div>' +
+        '</div>';
+
+    html += '<div class="calendar-month-grid">';
+
+    var today = new Date();
+
+    // Previous month padding
+    for (var i = firstDay - 1; i >= 0; i--) {
+        var prevDate = new Date(year, month - 1, daysInPrevMonth - i);
+        var prevEvents = getEventsForDate(prevDate);
+        html += renderMonthCell(prevDate, true, prevEvents);
+    }
+
+    // Current month days
+    for (var day = 1; day <= daysInMonth; day++) {
+        var dayDate = new Date(year, month, day);
+        var dayEvents = getEventsForDate(dayDate);
+        html += renderMonthCell(dayDate, false, dayEvents);
+    }
+
+    // Next month padding to fill out 35 or 42 cells
+    var totalCells = firstDay + daysInMonth;
+    var remaining = (totalCells % 7 === 0) ? 0 : 7 - (totalCells % 7);
+    for (var nextDay = 1; nextDay <= remaining; nextDay++) {
+        var nextDate = new Date(year, month + 1, nextDay);
+        var nextEvents = getEventsForDate(nextDate);
+        html += renderMonthCell(nextDate, true, nextEvents);
+    }
+
+    html += '</div>';
+    document.getElementById('calendar-view-container').innerHTML = html;
+}
+
+function renderMonthCell(d, isOtherMonth, events) {
+    var today = new Date();
+    var isToday = isSameDay(d, today);
+    var isSelected = isSameDay(d, selectedDate);
+    var dateKey = formatDateKey(d);
+
+    var cellClasses = ['calendar-day-cell'];
+    if (isOtherMonth) cellClasses.push('other-month');
+    if (isToday) cellClasses.push('today');
+    if (isSelected) cellClasses.push('selected');
+    if (events.length > 0) cellClasses.push('has-events');
+
+    var cellHtml = '<div class="' + cellClasses.join(' ') + '" onclick="selectDate(\'' + dateKey + '\');">';
+    cellHtml += '<div class="day-number-row">';
+    cellHtml += '<span class="day-number">' + d.getDate() + '</span>';
+    if (events.length > 0) {
+        cellHtml += '<span class="event-count-badge">' + events.length + '</span>';
+    }
+    cellHtml += '</div>';
+
+    // Event pills (up to 3)
+    cellHtml += '<div class="day-events-pills">';
+    var maxPills = 3;
+    for (var i = 0; i < Math.min(events.length, maxPills); i++) {
+        var ev = events[i];
+        var pillClass = getPillClass(ev.category_slug);
+        cellHtml += '<div class="event-pill ' + pillClass + '" onclick="event.stopPropagation(); openEventModal(' + ev.id + ');" title="' + ev.title + '">';
+        cellHtml += ev.title;
+        cellHtml += '</div>';
+    }
+    if (events.length > maxPills) {
+        cellHtml += '<div style="font-size: 0.65rem; color: var(--text-muted); font-weight: 700; padding-left: 0.2rem;">+' + (events.length - maxPills) + ' more</div>';
+    }
+    cellHtml += '</div>';
+    cellHtml += '</div>';
+    return cellHtml;
+}
+
+function selectDate(dateKey) {
+    var parts = dateKey.split('-');
+    selectedDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+    renderCurrentView();
+    updateSidebarDayEvents(selectedDate);
+}
+
+function updateSidebarDayEvents(d) {
+    var options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    document.getElementById('sidebar-date-heading').textContent = d.toLocaleDateString('en-US', options);
+
+    var events = getEventsForDate(d);
+    var container = document.getElementById('sidebar-events-list');
+
+    if (events.length === 0) {
+        document.getElementById('sidebar-date-subtext').textContent = 'No events scheduled for this date.';
+        container.innerHTML = '<div style="text-align: center; padding: 2rem 1rem; color: var(--text-muted); font-size: 0.85rem;">' +
+            '<div style="font-size: 1.5rem; margin-bottom: 0.25rem;">☕</div>' +
+            'No events scheduled on this day. Explore other dates or browse full catalog.' +
+            '</div>';
+        return;
+    }
+
+    document.getElementById('sidebar-date-subtext').textContent = events.length + ' event(s) scheduled for this date:';
+    var html = '';
+    events.forEach(function(ev) {
+        html += '<div class="day-event-item" onclick="openEventModal(' + ev.id + ');">';
+        html += '<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.25rem;">';
+        html += '<strong style="font-size: 0.9rem; color: var(--text-primary);">' + ev.title + '</strong>';
+        html += '<span class="badge badge-sm" style="font-size: 0.7rem;">' + ev.category + '</span>';
+        html += '</div>';
+        html += '<div style="font-size: 0.775rem; color: var(--text-muted);">';
+        html += '⏰ ' + (ev.start_time_fmt || 'All Day') + ' • 📍 ' + ev.venue;
+        html += '</div>';
+        html += '</div>';
+    });
+    container.innerHTML = html;
+}
+
+// 2. Week View
+function renderWeekView() {
+    var startOfWeek = new Date(currentDate);
+    var dayOfWeek = startOfWeek.getDay();
+    startOfWeek.setDate(startOfWeek.getDate() - dayOfWeek);
+
+    var endOfWeek = new Date(startOfWeek);
+    endOfWeek.setDate(endOfWeek.getDate() + 6);
+
+    var monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    document.getElementById('calendar-header-title').textContent =
+        monthNames[startOfWeek.getMonth()] + " " + startOfWeek.getDate() + " – " +
+        monthNames[endOfWeek.getMonth()] + " " + endOfWeek.getDate() + ", " + endOfWeek.getFullYear();
+
+    var html = '<div class="calendar-week-grid">';
+    var today = new Date();
+
+    for (var i = 0; i < 7; i++) {
+        var dayDate = new Date(startOfWeek);
+        dayDate.setDate(dayDate.getDate() + i);
+        var isToday = isSameDay(dayDate, today);
+        var events = getEventsForDate(dayDate);
+        var dateKey = formatDateKey(dayDate);
+
+        var colClass = 'week-day-col' + (isToday ? ' today' : '');
+        html += '<div class="' + colClass + '" onclick="selectDate(\'' + dateKey + '\');" style="cursor: pointer;">';
+        html += '<div class="week-day-header">';
+        html += '<div class="week-day-name">' + ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][i] + '</div>';
+        html += '<div class="week-day-num">' + dayDate.getDate() + '</div>';
+        html += '</div>';
+
+        if (events.length === 0) {
+            html += '<div style="text-align: center; color: #cbd5e1; font-size: 0.75rem; padding-top: 1rem;">No events</div>';
+        } else {
+            events.forEach(function(ev) {
+                var pillClass = getPillClass(ev.category_slug);
+                html += '<div class="event-pill ' + pillClass + '" onclick="event.stopPropagation(); openEventModal(' + ev.id + ');" style="white-space: normal; padding: 0.4rem 0.5rem; margin-bottom: 0.35rem;">';
+                html += '<div style="font-weight: 700; font-size: 0.775rem;">' + ev.title + '</div>';
+                html += '<div style="font-size: 0.675rem; opacity: 0.85; margin-top: 0.15rem;">📍 ' + ev.venue + '</div>';
+                html += '</div>';
+            });
+        }
+
+        html += '</div>';
+    }
+
+    html += '</div>';
+    document.getElementById('calendar-view-container').innerHTML = html;
+}
+
+// 3. Agenda View
+function renderAgendaView() {
+    var monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    document.getElementById('calendar-header-title').textContent = monthNames[currentDate.getMonth()] + " " + currentDate.getFullYear() + " Agenda";
+
+    if (loadedEvents.length === 0) {
+        document.getElementById('calendar-view-container').innerHTML =
+            '<div style="text-align: center; padding: 4rem; color: var(--text-muted);">' +
+            '<h3>No upcoming events scheduled</h3>' +
+            '<p style="font-size: 0.9rem;">Try clearing category or status filters to view more events.</p>' +
+            '</div>';
+        return;
+    }
+
+    // Group events by date
+    var groups = {};
+    loadedEvents.forEach(function(ev) {
+        var key = ev.start_date || 'TBD';
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(ev);
+    });
+
+    var sortedKeys = Object.keys(groups).sort();
+    var html = '<div class="agenda-list">';
+
+    sortedKeys.forEach(function(key) {
+        var parts = key.split('-');
+        var displayDate = key;
+        if (parts.length === 3) {
+            var d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+            displayDate = d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        html += '<div class="agenda-date-group">';
+        html += '<div class="agenda-date-title"><span>📅</span> ' + displayDate + ' (' + groups[key].length + ' events)</div>';
+
+        groups[key].forEach(function(ev) {
+            html += '<a href="' + ev.url + '" class="agenda-event-card">';
+            html += '<div>';
+            html += '<div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">';
+            html += '<span class="badge badge-sm badge-primary">' + ev.category + '</span>';
+            html += '<span class="badge badge-sm badge-success">' + ev.status + '</span>';
+            html += '</div>';
+            html += '<div style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary);">' + ev.title + '</div>';
+            html += '<div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">';
+            html += '⏰ ' + (ev.start_time_fmt || 'Schedule') + ' • 📍 ' + ev.venue + ' • Manager: ' + ev.manager;
+            html += '</div>';
+            html += '</div>';
+            html += '<div class="btn btn-sm btn-outline">View Details →</div>';
+            html += '</a>';
+        });
+
+        html += '</div>';
+    });
+
+    html += '</div>';
+    document.getElementById('calendar-view-container').innerHTML = html;
+}
+
+// Modal Handlers
+function openEventModal(eventId) {
+    var ev = loadedEvents.find(function(item) { return item.id === eventId; });
+    if (!ev) return;
+
+    document.getElementById('modal-title').textContent = ev.title;
+    document.getElementById('modal-category-badge').textContent = ev.category;
+    document.getElementById('modal-status-badge').textContent = ev.status;
+    document.getElementById('modal-manager').textContent = ev.manager;
+    document.getElementById('modal-date').textContent = ev.start_date || 'TBD';
+    document.getElementById('modal-time').textContent = (ev.start_time_fmt || '') + (ev.end_time_fmt ? ' – ' + ev.end_time_fmt : '');
+    document.getElementById('modal-venue').textContent = ev.venue;
+    document.getElementById('modal-capacity').textContent = ev.capacity;
+    document.getElementById('modal-summary').textContent = ev.summary || 'Join this exciting university event on campus!';
+    document.getElementById('modal-view-link').href = ev.url;
+
+    document.getElementById('event-preview-modal').style.display = 'flex';
+}
+
+function closeEventModal() {
+    document.getElementById('event-preview-modal').style.display = 'none';
+}
+</script>
+{% endblock %}
