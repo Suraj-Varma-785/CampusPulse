@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem; padding-bottom: 5rem;">
+
+    <!-- Breadcrumb -->
+    <nav style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        <a href="/" style="color: inherit;">Home</a>
+        <span>›</span>
+        <a href="/admin-portal/" style="color: inherit;">Admin Portal</a>
+        <span>›</span>
+        <span style="color: var(--text-primary); font-weight: 600;">DEHV Verification Management</span>
+    </nav>
+
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                <span class="badge" style="background: #312e81; color: #e0e7ff; font-weight: 700;">DEHV Operations & Audit</span>
+            </div>
+            <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--text-primary); margin: 0 0 0.25rem 0;">
+                Verification Analytics & Subsystem Health
+            </h1>
+            <p style="font-size: 0.95rem; color: var(--text-muted); margin: 0;">
+                Live operational telemetry, verification failure rates, missing evidence patterns, and semantic engine status.
+            </p>
+        </div>
+
+        <div style="display: flex; gap: 0.5rem;">
+            <a href="/admin-portal/policies/" class="btn btn-primary" style="font-weight: 600;">
+                🏛️ Institutional Policies
+            </a>
+            <a href="/admin-portal/audit-logs/" class="btn btn-outline" style="font-weight: 600;">
+                📜 Security Audit Logs
+            </a>
+        </div>
+    </div>
+
+    <!-- Telemetry Metric Cards -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 2.5rem;">
+        <div class="card" style="padding: 1.25rem; border-left: 4px solid var(--primary);">
+            <div style="font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Verified Proposals</div>
+            <div style="font-size: 2rem; font-weight: 800; color: var(--text-primary); margin-top: 0.25rem;">{{ verified_proposals_count }}</div>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Unique proposal workflows verified</span>
+        </div>
+
+        <div class="card" style="padding: 1.25rem; border-left: 4px solid #3b82f6;">
+            <div style="font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Total Verification Runs</div>
+            <div style="font-size: 2rem; font-weight: 800; color: #2563eb; margin-top: 0.25rem;">{{ total_runs }}</div>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Snapshots across revisions</span>
+        </div>
+
+        <div class="card" style="padding: 1.25rem; border-left: 4px solid #10b981;">
+            <div style="font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Semantic Engine</div>
+            <div style="font-size: 1.25rem; font-weight: 800; color: #059669; margin-top: 0.5rem;">
+                {{ semantic_status }}
+            </div>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">
+                {% if semantic_avail %}✓ Active & Available{% else %}⚠️ Fallback Active{% endif %}
+            </span>
+        </div>
+
+        <div class="card" style="padding: 1.25rem; border-left: 4px solid #8b5cf6;">
+            <div style="font-size: 0.775rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Reasoning Model</div>
+            <div style="font-size: 1.25rem; font-weight: 800; color: #7c3aed; margin-top: 0.5rem;">
+                Belnap-Dunn $\mathcal{B}_4$
+            </div>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Paraconsistent Bilattice DAG</span>
+        </div>
+    </div>
+
+    <!-- Analytics Breakdown: Common Missing Evidence & Non-Compliant Rules -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2.5rem;">
+
+        <!-- Common Non-Compliant Rules -->
+        <div class="card" style="padding: 1.5rem; border-radius: var(--radius-xl); box-shadow: var(--shadow-sm); border: 1px solid var(--border-color);">
+            <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary); margin: 0 0 1rem 0;">
+                Top Policy Violations (Non-Compliant)
+            </h3>
+            {% if non_compliant_breakdown %}
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    {% for item in non_compliant_breakdown %}
+                        <div style="padding: 0.75rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <span class="badge" style="background: #fee2e2; color: #991b1b; font-family: monospace;">{{ item.requirement_id }}</span>
+                                <strong style="font-size: 0.875rem; margin-left: 0.4rem;">{{ item.requirement_name }}</strong>
+                            </div>
+                            <span class="badge badge-danger">{{ item.count }} instances</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div style="color: var(--text-muted); font-size: 0.9rem; text-align: center; padding: 2rem 0;">
+                    No active non-compliant findings recorded.
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Common Missing Evidence (Unknown) -->
+        <div class="card" style="padding: 1.5rem; border-radius: var(--radius-xl); box-shadow: var(--shadow-sm); border: 1px solid var(--border-color);">
+            <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary); margin: 0 0 1rem 0;">
+                Common Incomplete Evidence (Unknown)
+            </h3>
+            {% if unknown_breakdown %}
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    {% for item in unknown_breakdown %}
+                        <div style="padding: 0.75rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <span class="badge" style="background: #fef3c7; color: #92400e; font-family: monospace;">{{ item.requirement_id }}</span>
+                                <strong style="font-size: 0.875rem; margin-left: 0.4rem;">{{ item.requirement_name }}</strong>
+                            </div>
+                            <span class="badge" style="background: #fef3c7; color: #92400e;">{{ item.count }} instances</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div style="color: var(--text-muted); font-size: 0.9rem; text-align: center; padding: 2rem 0;">
+                    No unresolved missing evidence records currently recorded.
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <!-- Recent Verification Runs Table -->
+    <div class="card" style="border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color);">
+        <div style="padding: 1.25rem 1.5rem; background: var(--bg-subtle); border-bottom: 1px solid var(--border-color);">
+            <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary); margin: 0;">
+                Recent Verification Runs
+            </h3>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem;">
+                <thead>
+                    <tr style="background: #ffffff; border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 700;">
+                        <th style="padding: 1rem 1.25rem;">Proposal Title</th>
+                        <th style="padding: 1rem 1.25rem;">Timestamp</th>
+                        <th style="padding: 1rem 1.25rem;">Verdict</th>
+                        <th style="padding: 1rem 1.25rem;">Findings (C / NC / U / Conf)</th>
+                        <th style="padding: 1rem 1.25rem;">Runtime</th>
+                        <th style="padding: 1rem 1.25rem; text-align: right;">Report</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for run in recent_runs %}
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 1rem 1.25rem;">
+                                <strong style="color: var(--text-primary);">{{ run.proposal.title }}</strong>
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">
+                                    Proposal #{{ run.proposal.id }} • {{ run.proposal.department.code }}
+                                </div>
+                            </td>
+                            <td style="padding: 1rem 1.25rem; color: var(--text-muted); font-size: 0.8rem;">
+                                {{ run.run_timestamp|date:"M j, Y • g:i A" }}
+                            </td>
+                            <td style="padding: 1rem 1.25rem;">
+                                {% if run.non_compliant_count > 0 %}
+                                    <span class="badge badge-danger">Non-Compliant</span>
+                                {% elif run.conflicting_count > 0 %}
+                                    <span class="badge" style="background: #f3e8ff; color: #6b21a8;">Conflicting</span>
+                                {% elif run.unknown_count > 0 %}
+                                    <span class="badge" style="background: #fef3c7; color: #92400e;">Incomplete</span>
+                                {% else %}
+                                    <span class="badge badge-success">Compliant</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 1rem 1.25rem; font-family: monospace; font-size: 0.8rem;">
+                                <span style="color: #059669; font-weight: 700;">{{ run.compliant_count }}✓</span> &nbsp;
+                                <span style="color: #dc2626; font-weight: 700;">{{ run.non_compliant_count }}✕</span> &nbsp;
+                                <span style="color: #d97706; font-weight: 700;">{{ run.unknown_count }}?</span> &nbsp;
+                                <span style="color: #9333ea; font-weight: 700;">{{ run.conflicting_count }}⚡</span>
+                            </td>
+                            <td style="padding: 1rem 1.25rem; font-size: 0.8rem; color: var(--text-muted);">
+                                {{ run.total_execution_ms|floatformat:2 }} ms
+                            </td>
+                            <td style="padding: 1rem 1.25rem; text-align: right;">
+                                <a href="/coordinator/proposals/{{ run.proposal.id }}/report/" class="btn btn-sm btn-outline" style="font-size: 0.75rem;">
+                                    View Report →
+                                </a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" style="padding: 3rem; text-align: center; color: var(--text-muted);">
+                                No verification runs logged yet.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

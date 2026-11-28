@@ -1558,6 +1558,7 @@ def proposal_detail_view(request, proposal_id):
         return HttpResponseForbidden("You are not authorized to view this event proposal.")
 
     comments = proposal.comments.select_related('author').order_by('created_at')
+    latest_run = proposal.dehv_verification_runs.filter(is_current=True).first() if hasattr(proposal, 'dehv_verification_runs') else None
 
     return render(request, 'coordinator/proposal_detail.html', {
         'page_title': f"Proposal: {proposal.title}",
@@ -1565,6 +1566,7 @@ def proposal_detail_view(request, proposal_id):
         'comments': comments,
         'is_owner': is_owner,
         'is_assigned_hod': is_assigned_hod,
+        'latest_run': latest_run,
     })
 
 
@@ -1720,6 +1722,14 @@ def proposal_submit_view(request, proposal_id):
         ip_address=request.META.get('REMOTE_ADDR')
     )
 
+    # Trigger fresh DEHV advisory verification snapshot on submission
+    try:
+        from dehv.services.verifier import DEHVVerifier
+        verifier = DEHVVerifier()
+        verifier.verify_proposal(proposal=proposal, user=request.user, persist=True)
+    except Exception:
+        pass
+
     messages.success(request, f"Proposal submitted to HOD {dept.hod.full_name} for approval!")
     return redirect('proposal_detail', proposal_id=proposal.id)
 
@@ -1793,6 +1803,11 @@ def proposal_docx_download_view(request, proposal_id):
 
 @hod_required
 def hod_dashboard_view(request):
+    if not request.user.is_authenticated:
+        return redirect('login')
+    if not (getattr(request.user, 'is_hod', False) or getattr(request.user, 'is_admin_user', False)):
+        return HttpResponseForbidden("Access restricted to Heads of Department and Administrators.")
+
     headed_depts = Department.objects.filter(hod=request.user)
     
     if request.user.is_admin_user:
@@ -1837,6 +1852,8 @@ def hod_dashboard_view(request):
 
 @hod_required
 def hod_review_view(request, proposal_id):
+    if not request.user.is_authenticated:
+        return redirect('login')
     proposal = get_object_or_404(
         EventProposal.objects.select_related('department', 'department__hod', 'category', 'coordinator', 'assigned_hod', 'event'),
         id=proposal_id
@@ -1994,11 +2011,32 @@ def hod_review_view(request, proposal_id):
                 messages.info(request, f"Revisions requested from coordinator {proposal.coordinator.full_name}.")
                 return redirect('hod_dashboard')
 
+    latest_run = proposal.dehv_verification_runs.filter(is_current=True).prefetch_related('results').first() if hasattr(proposal, 'dehv_verification_runs') else None
+    if not latest_run:
+        try:
+            from dehv.services.verifier import DEHVVerifier
+            verifier = DEHVVerifier()
+            latest_run, _ = verifier.verify_proposal(proposal=proposal, user=request.user, persist=True)
+        except Exception:
+            latest_run = None
+
+    dehv_results = list(latest_run.results.all().order_by('requirement_id')) if latest_run else []
+    advisory_summary = None
+    if latest_run and dehv_results:
+        from dehv.services.reporting import HODReportGenerator
+        advisory_summary = HODReportGenerator.generate_advisory_summary(dehv_results)
+
+    evidence_records = proposal.dehv_evidence_records.all() if hasattr(proposal, 'dehv_evidence_records') else []
+
     return render(request, 'hod/review.html', {
         'page_title': f"Review Proposal: {proposal.title}",
         'proposal': proposal,
         'comments': comments,
         'can_decide': can_decide,
+        'latest_run': latest_run,
+        'dehv_results': dehv_results,
+        'advisory_summary': advisory_summary,
+        'evidence_records': evidence_records,
     })
 
 
@@ -2478,19 +2516,41 @@ def admin_users_view(request):
 
 @admin_required
 def admin_departments_view(request):
-    hod_candidates = User.objects.filter(role__in=['HOD', 'EVENT_COORDINATOR', 'ADMIN']).order_by('full_name')
+    hod_candidates = User.objects.filter(role__in=['HOD', 'EVENT_COORDINATOR', 'ADMIN', 'EVENT_MANAGER']).order_by('full_name')
 
     if request.method == 'POST':
         action = request.POST.get('action')
+        # Infer action if missing from legacy forms
+        if not action:
+            if request.POST.get('department_id'):
+                action = 'assign_hod'
+            elif request.POST.get('name') and request.POST.get('code'):
+                action = 'create'
 
         if action == 'create':
             name = request.POST.get('name', '').strip()
             code = request.POST.get('code', '').strip().upper()
             description = request.POST.get('description', '').strip()
-            hod_id = request.POST.get('hod_id')
-            hod_user = User.objects.filter(id=hod_id).first() if hod_id else None
+            hod_id = request.POST.get('hod_id', '').strip()
 
-            if name and code:
+            if not name or not code:
+                messages.error(request, "Department name and code are mandatory fields.")
+                return redirect('admin_departments')
+
+            if Department.objects.filter(name__iexact=name).exists():
+                messages.error(request, f"A department named '{name}' already exists.")
+                return redirect('admin_departments')
+
+            if Department.objects.filter(code__iexact=code).exists():
+                messages.error(request, f"A department with code '{code}' already exists.")
+                return redirect('admin_departments')
+
+            hod_user = User.objects.filter(id=hod_id).first() if hod_id else None
+            if hod_id and not hod_user:
+                messages.error(request, "Selected HOD candidate user does not exist.")
+                return redirect('admin_departments')
+
+            with transaction.atomic():
                 dept = Department.objects.create(
                     name=name,
                     code=code,
@@ -2503,50 +2563,119 @@ def admin_departments_view(request):
                     hod_user.department = name
                     hod_user.save()
 
+                    Notification.objects.create(
+                        recipient=hod_user,
+                        title="Assigned as Head of Department 🎓",
+                        message=f"You have been assigned as Head of Department for {dept.name}.",
+                        notification_type='ROLE_ASSIGNMENT',
+                        link_url="/hod/dashboard/"
+                    )
+
                 AuditLog.objects.create(
                     actor=request.user,
                     action='DEPARTMENT_CREATED',
                     target_type='Department',
                     target_id=dept.id,
-                    details=f"Created department {name} ({code})",
+                    details=f"Created department {name} ({code}) with HOD {hod_user.full_name if hod_user else 'None'}",
                     ip_address=request.META.get('REMOTE_ADDR')
                 )
-                messages.success(request, f"Department '{name}' created successfully.")
-            else:
-                messages.error(request, "Department name and code are required.")
+                messages.success(request, f"Department '{name}' ({code}) registered successfully.")
 
         elif action == 'assign_hod':
             dept_id = request.POST.get('department_id')
-            hod_id = request.POST.get('hod_id')
-            dept = get_object_or_404(Department, id=dept_id)
-            hod_user = get_object_or_404(User, id=hod_id) if hod_id else None
+            hod_id = request.POST.get('hod_id', '').strip()
 
-            dept.hod = hod_user
-            dept.save()
+            dept = Department.objects.filter(id=dept_id).first()
+            if not dept:
+                messages.error(request, "Specified department does not exist.")
+                return redirect('admin_departments')
 
-            if hod_user:
-                hod_user.role = 'HOD'
-                hod_user.department_ref = dept
-                hod_user.department = dept.name
-                hod_user.save()
+            old_hod = dept.hod
 
-                Notification.objects.create(
-                    recipient=hod_user,
-                    title="Assigned as Head of Department 🎓",
-                    message=f"You have been assigned as Head of Department for {dept.name}.",
-                    notification_type='ROLE_ASSIGNMENT',
-                    link_url="/hod/dashboard/"
-                )
+            with transaction.atomic():
+                if hod_id:
+                    new_hod = User.objects.filter(id=hod_id).first()
+                    if not new_hod:
+                        messages.error(request, "Selected candidate user does not exist.")
+                        return redirect('admin_departments')
 
-            AuditLog.objects.create(
-                actor=request.user,
-                action='HOD_ASSIGNED',
-                target_type='Department',
-                target_id=dept.id,
-                details=f"Assigned HOD {hod_user.full_name if hod_user else 'None'}",
-                ip_address=request.META.get('REMOTE_ADDR')
-            )
-            messages.success(request, f"Updated HOD for {dept.name}.")
+                    if old_hod == new_hod:
+                        messages.info(request, f"{new_hod.full_name} is already the active Head of Department for {dept.name}.")
+                        return redirect('admin_departments')
+
+                    dept.hod = new_hod
+                    dept.save()
+
+                    new_hod.role = 'HOD'
+                    new_hod.department_ref = dept
+                    new_hod.department = dept.name
+                    new_hod.save()
+
+                    # Handle previous HOD replacement
+                    if old_hod and old_hod != new_hod:
+                        other_headed = Department.objects.filter(hod=old_hod).exclude(id=dept.id).exists()
+                        if not other_headed and old_hod.role == 'HOD':
+                            old_hod.role = 'EVENT_COORDINATOR'
+                            old_hod.save()
+
+                        Notification.objects.create(
+                            recipient=old_hod,
+                            title="Department Leadership Update ℹ️",
+                            message=f"Department leadership for {dept.name} has been transferred to {new_hod.full_name}.",
+                            notification_type='ROLE_ASSIGNMENT'
+                        )
+
+                    Notification.objects.create(
+                        recipient=new_hod,
+                        title="Assigned as Head of Department 🎓",
+                        message=f"You have been assigned as Head of Department for {dept.name}.",
+                        notification_type='ROLE_ASSIGNMENT',
+                        link_url="/hod/dashboard/"
+                    )
+
+                    AuditLog.objects.create(
+                        actor=request.user,
+                        action='HOD_ASSIGNED',
+                        target_type='Department',
+                        target_id=dept.id,
+                        details=f"Assigned HOD {new_hod.full_name} (replaced {old_hod.full_name if old_hod else 'None'})",
+                        ip_address=request.META.get('REMOTE_ADDR')
+                    )
+
+                    if old_hod:
+                        messages.success(request, f"The Head of Department for {dept.name} has been updated to {new_hod.full_name}.")
+                    else:
+                        messages.success(request, f"HOD assigned successfully. {new_hod.full_name} is now Head of Department for {dept.name}.")
+
+                else:
+                    # Remove HOD assignment
+                    if old_hod:
+                        dept.hod = None
+                        dept.save()
+
+                        other_headed = Department.objects.filter(hod=old_hod).exclude(id=dept.id).exists()
+                        if not other_headed and old_hod.role == 'HOD':
+                            old_hod.role = 'EVENT_COORDINATOR'
+                            old_hod.save()
+
+                        Notification.objects.create(
+                            recipient=old_hod,
+                            title="Department Leadership Relinquished ℹ️",
+                            message=f"You are no longer assigned as Head of Department for {dept.name}.",
+                            notification_type='ROLE_ASSIGNMENT'
+                        )
+
+                        AuditLog.objects.create(
+                            actor=request.user,
+                            action='HOD_REMOVED',
+                            target_type='Department',
+                            target_id=dept.id,
+                            details=f"Removed HOD assignment for {dept.name} (was {old_hod.full_name})",
+                            ip_address=request.META.get('REMOTE_ADDR')
+                        )
+                        messages.success(request, f"HOD assignment removed for {dept.name}.")
+                    else:
+                        messages.info(request, f"Department '{dept.name}' does not currently have an assigned HOD.")
 
         return redirect('admin_departments')
 

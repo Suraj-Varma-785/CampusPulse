@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem; padding-bottom: 5rem; max-width: 1050px;">
+
+    <!-- Breadcrumb -->
+    <nav style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        <a href="/" style="color: inherit;">Home</a>
+        <span>›</span>
+        {% if is_hod %}
+            <a href="/hod/dashboard/" style="color: inherit;">HOD Governance</a>
+            <span>›</span>
+            <a href="/hod/proposals/{{ proposal.id }}/review/" style="color: inherit;">Review #{{ proposal.id }}</a>
+        {% else %}
+            <a href="/coordinator/dashboard/" style="color: inherit;">Proposals</a>
+            <span>›</span>
+            <a href="/coordinator/proposals/{{ proposal.id }}/" style="color: inherit;">Proposal #{{ proposal.id }}</a>
+        {% endif %}
+        <span>›</span>
+        <span style="color: var(--text-primary); font-weight: 600;">DEHV Verification Report</span>
+    </nav>
+
+    <!-- Outdated Report Warning Banner -->
+    {% if is_outdated %}
+        <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: var(--radius-lg); padding: 1rem 1.5rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <strong style="color: #92400e; font-size: 0.95rem;">⚠️ Report Outdated:</strong>
+                <span style="color: #b45309; font-size: 0.875rem;">
+                    The proposal details have been modified since this verification snapshot was executed. Re-run verification to evaluate updated evidence.
+                </span>
+            </div>
+            <form method="POST" action="/coordinator/proposals/{{ proposal.id }}/verify/">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-primary" style="background: #d97706; border-color: #d97706; font-weight: 700;">
+                    🔄 Re-Verify Now
+                </button>
+            </form>
+        </div>
+    {% endif %}
+
+    <!-- Top Summary Card -->
+    <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-xl); padding: 2rem; margin-bottom: 2rem; box-shadow: var(--shadow-sm);">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1.25rem; margin-bottom: 1.5rem;">
+            <div>
+                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
+                    <span class="badge" style="background: #1e1b4b; color: #e0e7ff; font-weight: 700;">
+                        DEHV Verification Snapshot #{{ run.id }}
+                    </span>
+                    <span class="badge badge-secondary">{{ proposal.department.code }}</span>
+                    <span style="font-size: 0.8rem; color: var(--text-muted);">
+                        Policy Version: v{{ run.policy_version_snapshot }} • {{ run.run_timestamp|date:"M j, Y • g:i A" }}
+                    </span>
+                </div>
+                <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--text-primary); margin: 0 0 0.25rem 0;">
+                    {{ proposal.title }}
+                </h1>
+                <div style="font-size: 0.9rem; color: var(--text-muted);">
+                    Coordinator: <strong>{{ proposal.coordinator.get_full_name|default:proposal.coordinator.username }}</strong> • Reasoning Engine: <strong>Belnap-Dunn Bilattice ($\mathcal{B}_4$) + Moore Intervals</strong>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <form method="POST" action="/coordinator/proposals/{{ proposal.id }}/verify/" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline" style="font-weight: 600;">
+                        🔄 Re-Run Verification
+                    </button>
+                </form>
+
+                <a href="/coordinator/proposals/{{ proposal.id }}/evidence/" class="btn btn-secondary" style="font-weight: 600;">
+                    📎 Manage Evidence ({{ evidence_records|length }})
+                </a>
+
+                {% if is_hod %}
+                    <a href="/hod/proposals/{{ proposal.id }}/review/" class="btn btn-primary" style="font-weight: 700;">
+                        Decision Portal →
+                    </a>
+                {% else %}
+                    <a href="/coordinator/proposals/{{ proposal.id }}/" class="btn btn-primary" style="font-weight: 700;">
+                        Proposal Overview →
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 5-State Summary Metrics Grid -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem;">
+            <!-- Compliant -->
+            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: var(--radius-lg); padding: 1rem; text-align: center;">
+                <div style="font-size: 0.75rem; text-transform: uppercase; color: #166534; font-weight: 700;">Compliant ✓</div>
+                <div style="font-size: 1.85rem; font-weight: 800; color: #15803d; margin-top: 0.25rem;">{{ run.compliant_count }}</div>
+                <span style="font-size: 0.75rem; color: #166534;">Policy checks satisfied</span>
+            </div>
+
+            <!-- Non-Compliant -->
+            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: var(--radius-lg); padding: 1rem; text-align: center;">
+                <div style="font-size: 0.75rem; text-transform: uppercase; color: #991b1b; font-weight: 700;">Non-Compliant ✕</div>
+                <div style="font-size: 1.85rem; font-weight: 800; color: #b91c1c; margin-top: 0.25rem;">{{ run.non_compliant_count }}</div>
+                <span style="font-size: 0.75rem; color: #991b1b;">Violations detected</span>
+            </div>
+
+            <!-- Conflicting -->
+            <div style="background: #faf5ff; border: 1px solid #e9d5ff; border-radius: var(--radius-lg); padding: 1rem; text-align: center;">
+                <div style="font-size: 0.75rem; text-transform: uppercase; color: #6b21a8; font-weight: 700;">Conflicting ⚡</div>
+                <div style="font-size: 1.85rem; font-weight: 800; color: #7e22ce; margin-top: 0.25rem;">{{ run.conflicting_count }}</div>
+                <span style="font-size: 0.75rem; color: #6b21a8;">Records in dispute</span>
+            </div>
+
+            <!-- Unknown / Incomplete -->
+            <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: var(--radius-lg); padding: 1rem; text-align: center;">
+                <div style="font-size: 0.75rem; text-transform: uppercase; color: #92400e; font-weight: 700;">Unknown ?</div>
+                <div style="font-size: 1.85rem; font-weight: 800; color: #b45309; margin-top: 0.25rem;">{{ run.unknown_count }}</div>
+                <span style="font-size: 0.75rem; color: #92400e;">Missing evidence</span>
+            </div>
+
+            <!-- Not Applicable -->
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-lg); padding: 1rem; text-align: center;">
+                <div style="font-size: 0.75rem; text-transform: uppercase; color: #475569; font-weight: 700;">Not Applicable —</div>
+                <div style="font-size: 1.85rem; font-weight: 800; color: #64748b; margin-top: 0.25rem;">{{ run.not_applicable_count }}</div>
+                <span style="font-size: 0.75rem; color: #475569;">Gated / Exempt</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overall Advisory Summary -->
+    <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-xl); padding: 1.5rem 2rem; margin-bottom: 2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+                DEHV Advisory Summary Verdict
+            </h3>
+            <span class="badge" style="
+                {% if advisory_summary.verdict_badge == 'COMPLIANT' %}background: #ecfdf5; color: #047857;
+                {% elif advisory_summary.verdict_badge == 'NON_COMPLIANT' %}background: #fef2f2; color: #991b1b;
+                {% elif advisory_summary.verdict_badge == 'CONFLICTING' %}background: #faf5ff; color: #6b21a8;
+                {% else %}background: #fffbeb; color: #92400e;{% endif %}
+                font-weight: 700; font-size: 0.85rem; padding: 0.35rem 0.75rem;">
+                {{ advisory_summary.summary_verdict }}
+            </span>
+        </div>
+        <p style="font-size: 0.9rem; color: var(--text-muted); margin: 0;">
+            <strong>Advisory Notice:</strong> DEHV provides rigorous formal verification support under incomplete and conflicting evidence. The Head of Department (HOD) remains the final administrative authority.
+        </p>
+    </div>
+
+    <!-- Detailed Findings Organized by Review Priority -->
+    <div class="card" style="border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); background: #ffffff; margin-bottom: 2.5rem;">
+        <div style="padding: 1.25rem 1.5rem; background: var(--bg-subtle); border-bottom: 1px solid var(--border-color);">
+            <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary); margin: 0;">
+                Prioritized Policy Checks & Corrective Suggestions ({{ results|length }})
+            </h3>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem;">
+                <thead>
+                    <tr style="background: #ffffff; border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 700;">
+                        <th style="padding: 1rem 1.25rem;">ID & Requirement</th>
+                        <th style="padding: 1rem 1.25rem;">Status</th>
+                        <th style="padding: 1rem 1.25rem;">Verification Explanation & Provenance</th>
+                        <th style="padding: 1rem 1.25rem;">Actionable Recommendation</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for res in results %}
+                        <tr style="border-bottom: 1px solid var(--border-color);
+                            {% if res.state == 'CONFLICTING' %}background: #faf5ff;
+                            {% elif res.state == 'NON_COMPLIANT' %}background: #fff5f5;
+                            {% elif res.state == 'UNKNOWN' %}background: #fffdf5;
+                            {% endif %}">
+                            <td style="padding: 1rem 1.25rem; vertical-align: top; width: 220px;">
+                                <div style="display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.25rem;">
+                                    <span class="badge" style="background: #1e1b4b; color: #e0e7ff; font-family: monospace; font-size: 0.75rem;">
+                                        {{ res.requirement_id }}
+                                    </span>
+                                    <span class="badge badge-secondary" style="font-size: 0.7rem;">{{ res.category }}</span>
+                                </div>
+                                <strong style="color: var(--text-primary); font-size: 0.9rem;">{{ res.requirement_name }}</strong>
+                                {% if res.relevant_dependencies %}
+                                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
+                                        Prerequisites: <code>{{ res.relevant_dependencies|join:", " }}</code>
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 1rem 1.25rem; vertical-align: top; width: 140px;">
+                                {% if res.state == 'COMPLIANT' %}
+                                    <span class="badge badge-success" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">✓ Compliant</span>
+                                {% elif res.state == 'NON_COMPLIANT' %}
+                                    <span class="badge badge-danger" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">✕ Non-Compliant</span>
+                                {% elif res.state == 'CONFLICTING' %}
+                                    <span class="badge" style="background: #7e22ce; color: #ffffff; font-size: 0.8rem; padding: 0.3rem 0.6rem;">⚡ Conflicting</span>
+                                {% elif res.state == 'UNKNOWN' %}
+                                    <span class="badge" style="background: #d97706; color: #ffffff; font-size: 0.8rem; padding: 0.3rem 0.6rem;">? Unknown</span>
+                                {% else %}
+                                    <span class="badge" style="background: #64748b; color: #ffffff; font-size: 0.8rem; padding: 0.3rem 0.6rem;">— Not Applicable</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 1rem 1.25rem; vertical-align: top;">
+                                <div style="color: var(--text-primary); font-size: 0.875rem; line-height: 1.45;">
+                                    {{ res.explanation }}
+                                </div>
+                                {% if res.evidence_refs %}
+                                    <div style="margin-top: 0.4rem; font-size: 0.75rem; color: var(--text-muted);">
+                                        <strong>Grounding Evidence:</strong>
+                                        {% for ref in res.evidence_refs %}
+                                            <span class="badge" style="background: #eef2ff; color: #3730a3; font-family: monospace; font-size: 0.7rem;">{{ ref }}</span>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 1rem 1.25rem; vertical-align: top; width: 260px;">
+                                {% if res.suggested_action %}
+                                    <div style="font-size: 0.825rem; color: #4338ca; font-weight: 600; margin-bottom: 0.4rem;">
+                                        💡 {{ res.suggested_action }}
+                                    </div>
+                                    <div style="display: flex; gap: 0.25rem; flex-wrap: wrap;">
+                                        <a href="/coordinator/proposals/{{ proposal.id }}/edit/" class="btn btn-sm btn-outline" style="font-size: 0.725rem; padding: 0.2rem 0.45rem;">
+                                            ✏️ Edit Field
+                                        </a>
+                                        <a href="/coordinator/proposals/{{ proposal.id }}/evidence/" class="btn btn-sm btn-outline" style="font-size: 0.725rem; padding: 0.2rem 0.45rem;">
+                                            📎 Add Evidence
+                                        </a>
+                                    </div>
+                                {% else %}
+                                    <span style="color: #059669; font-size: 0.8rem;">No remediation needed ✓</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Dependency Reasoning Visualization (Section 13 & 15.4) -->
+    <div class="card" style="padding: 1.75rem; border-radius: var(--radius-xl); box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); background: #ffffff;">
+        <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-primary); margin: 0 0 0.5rem 0;">
+            Institutional Dependency Propagation Trace
+        </h3>
+        <p style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+            How multi-source evidence and prerequisite constraints propagate through topological dependencies:
+        </p>
+
+        <div style="background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.25rem; font-size: 0.875rem; line-height: 1.6;">
+            <div style="margin-bottom: 0.75rem;">
+                <strong>1. Temporal & Scheduling Precedence:</strong><br>
+                <code>[R02: Event Time Validity (End > Start)]</code> → Gating Prerequisite for → <code>[R04: Venue Collision Checking]</code>
+            </div>
+            <div style="margin-bottom: 0.75rem;">
+                <strong>2. Financial Governance & Sponsorship Chain:</strong><br>
+                <code>[R01: Budget Itemization]</code> + <code>[R10: Sponsorship Confirmation]</code> → Determines Net Expenditure Interval → <code>[R11: Net Institutional Expense]</code> → <code>[R12: Dean Finance Approval]</code> → <code>[R13: Approval Registration]</code> → <code>[R14: Fund Release Authorization]</code>
+            </div>
+            <div>
+                <strong>3. Visiting Dignitary Travel Clearance:</strong><br>
+                <code>[R08: External Speaker Confirmation]</code> → (If Confirmed & On-site) → <code>[R15: Guest Speaker Travel Clearance]</code>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

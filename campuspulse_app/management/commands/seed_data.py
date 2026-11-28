@@ -9,8 +9,10 @@ from django.utils import timezone
 from campuspulse_app.models import (
     User, Department, Category, Event, EventFAQ, EventRSVP, EventBookmark,
     AttendanceSession, AttendanceRecord, EventPhoto, EventRetrospective,
-    OrganizerCredit, Review
+    OrganizerCredit, Review, EventProposal, ProposalComment, EventMessage,
+    AttendanceCertificate, Notification, EventReport
 )
+from campuspulse_app.services.certificate_generator import CertificateService
 
 class Command(BaseCommand):
     help = 'Seeds the database with realistic demo accounts, categories, and campus events'
@@ -595,6 +597,73 @@ class Command(BaseCommand):
         EventBookmark.objects.get_or_create(student=users['student@campus.edu'], event=e3)
         EventBookmark.objects.get_or_create(student=users['student@campus.edu'], event=e5)
 
+        # 10. Automatically Issue Certificates for Completed Events
+        for completed_evt in [e1, e8, e9]:
+            if completed_evt.status == 'COMPLETED':
+                CertificateService.issue_certificates_for_event(completed_evt, manager1)
+
+        # 11. Prior Approval Proposals for Coordinator & HOD Demo
+        dept_cse = Department.objects.filter(code='CSE').first()
+        hod_user = users.get('hod.cse@campus.edu')
+        coord_user = users.get('coordinator@campus.edu')
+
+        if dept_cse and hod_user and coord_user:
+            prop1, _ = EventProposal.objects.get_or_create(
+                title="National Symposium on Sustainable Green Energy & Smart Grids",
+                defaults={
+                    'coordinator': coord_user,
+                    'department': dept_cse,
+                    'category': cats['seminar'],
+                    'objectives': "Promote interdisciplinary research in clean energy microgrids, renewable storage systems, and AI-driven electrical grid balancing.",
+                    'description': "A comprehensive national symposium gathering power systems engineers, green energy startups, and academic faculty to discuss sustainable energy transition.",
+                    'intended_audience': "Undergraduate and graduate students from CSE, EEE, and Mechanical Engineering",
+                    'expected_attendees': 180,
+                    'proposed_date': (now + timedelta(days=25)).date(),
+                    'start_time': now + timedelta(days=25, hours=4),
+                    'end_time': now + timedelta(days=25, hours=10),
+                    'venue': "Main Campus Convention Center (Hall B)",
+                    'schedule_agenda': "09:30 AM: Registration & Breakfast\n10:00 AM: Keynote on Hybrid Grids\n02:00 PM: Paper Presentations",
+                    'estimated_budget': 35000.00,
+                    'budget_breakdown': "Speaker Honorarium: Rs 10,000\nRefreshments: Rs 15,000\nKits: Rs 6,000\nContingency: Rs 4,000",
+                    'status': 'SUBMITTED',
+                    'assigned_hod': hod_user,
+                    'submitted_at': now - timedelta(hours=3),
+                }
+            )
+            ProposalComment.objects.get_or_create(
+                proposal=prop1,
+                author=coord_user,
+                defaults={'message': "Submitting proposal for CSE department approval."}
+            )
+
+            EventProposal.objects.get_or_create(
+                title="Inter-College Autonomous Drone Racing League & Aerial Obstacle Jam",
+                defaults={
+                    'coordinator': coord_user,
+                    'department': dept_cse,
+                    'category': cats['technical'],
+                    'objectives': "Competitive testing of student-built FPV racing drones and autonomous computer vision obstacle navigation.",
+                    'description': "Indoor and outdoor multi-lap drone racing tournament with electronic timing gates and telemetry tracking.",
+                    'intended_audience': "Engineering students with robotics and aeromodelling interest",
+                    'expected_attendees': 150,
+                    'proposed_date': (now + timedelta(days=35)).date(),
+                    'start_time': now + timedelta(days=35, hours=4),
+                    'end_time': now + timedelta(days=35, hours=11),
+                    'venue': "Campus Indoor Sports Gymnasium",
+                    'schedule_agenda': "10:00 AM: Drone Safety Scrutiny\n11:30 AM: Time Trials\n02:00 PM: Finals",
+                    'estimated_budget': 42000.00,
+                    'status': 'REVISION_REQUESTED',
+                    'assigned_hod': hod_user,
+                    'revision_notes': "Please submit a signed safety clearance from Campus Security and confirm the installation of full-height containment netting.",
+                    'rejection_reason': "Please submit a signed safety clearance from Campus Security and confirm the installation of full-height containment netting.",
+                    'submitted_at': now - timedelta(days=2),
+                    'reviewed_at': now - timedelta(hours=8),
+                }
+            )
+
         self.stdout.write(self.style.SUCCESS("CampusPulse demo data seeding complete!"))
         self.stdout.write(self.style.SUCCESS("Student demo: student@campus.edu / Password123!"))
         self.stdout.write(self.style.SUCCESS("Manager demo: manager@campus.edu / Password123!"))
+        self.stdout.write(self.style.SUCCESS("Coordinator demo: coordinator@campus.edu / Password123!"))
+        self.stdout.write(self.style.SUCCESS("HOD demo: hod.cse@campus.edu / Password123!"))
+        self.stdout.write(self.style.SUCCESS("Admin demo: admin@campus.edu / Password123!"))

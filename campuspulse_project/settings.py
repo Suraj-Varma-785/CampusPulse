@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'campuspulse_app.apps.CampuspulseAppConfig',
+    'dehv.apps.DehvConfig',
 ]
 
 MIDDLEWARE = [

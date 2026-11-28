@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem; padding-bottom: 5rem;">
+
+    <!-- Breadcrumb -->
+    <nav style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        <a href="/" style="color: inherit;">Home</a>
+        <span>›</span>
+        <a href="/admin-portal/" style="color: inherit;">Admin Portal</a>
+        <span>›</span>
+        <span style="color: var(--text-primary); font-weight: 600;">Institutional Policy Governance</span>
+    </nav>
+
+    <!-- Top Header & Actions -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                <span class="badge" style="background: #312e81; color: #e0e7ff; font-weight: 700;">DEHV Neuro-Symbolic Verification</span>
+            </div>
+            <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--text-primary); margin: 0 0 0.25rem 0;">
+                Institutional Policies & Dependency DAG
+            </h1>
+            <p style="font-size: 0.95rem; color: var(--text-muted); margin: 0;">
+                Configure university compliance rules, numerical threshold solvers, and topological prerequisite gating.
+            </p>
+        </div>
+
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <form method="POST" action="/admin-portal/policies/" onsubmit="return confirm('Load Demonstration Policies (Synthetic Research Configuration: R01–R15)? This will configure and activate the synthetic benchmark policies for testing.');" style="display: inline;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="seed_demo">
+                <button type="submit" class="btn btn-secondary" style="font-weight: 600;">
+                    🧪 Load Demonstration Policies (R01–R15)
+                </button>
+            </form>
+
+            <a href="/admin-portal/policies/create/" class="btn btn-primary" style="font-weight: 600;">
+                + Create New Policy
+            </a>
+
+            <a href="/admin-portal/verification/" class="btn btn-outline" style="font-weight: 600;">
+                📊 Verification Analytics
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="card" style="padding: 1.25rem; border-radius: var(--radius-lg); margin-bottom: 1.5rem; border: 1px solid var(--border-color);">
+        <form method="GET" action="/admin-portal/policies/" style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 200px;">
+                <input type="text" name="q" value="{{ search_q }}" class="form-control" placeholder="Search by Policy ID, name, or rule type...">
+            </div>
+
+            <div style="width: 180px;">
+                <select name="category" class="form-select">
+                    <option value="">All Categories</option>
+                    {% for cat_val, cat_label in categories %}
+                        <option value="{{ cat_val }}" {% if category_filter == cat_val %}selected{% endif %}>{{ cat_label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div style="width: 150px;">
+                <select name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active Only</option>
+                    <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive Only</option>
+                    <option value="demo" {% if status_filter == 'demo' %}selected{% endif %}>Demo Research Policies</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-outline" style="font-weight: 600;">Filter</button>
+            {% if search_q or category_filter or status_filter %}
+                <a href="/admin-portal/policies/" class="btn btn-sm btn-outline">Clear</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Demonstration Notice Banner -->
+    <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: var(--radius-md); padding: 1rem 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
+        <div>
+            <strong style="color: #166534;">Demonstration Policies Notice:</strong>
+            <span style="color: #15803d; font-size: 0.9rem;">
+                Policies labeled with <strong>[Demo]</strong> originate from the standalone DEHV research benchmark. They provide rigorous synthetic test constraints and do not automatically represent real institutional mandates.
+            </span>
+        </div>
+        <span class="badge" style="background: #166534; color: #ffffff;">{{ active_count }} Active / {{ total_policies }} Total</span>
+    </div>
+
+    <!-- Policies Table -->
+    <div class="card" style="border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color);">
+        <div style="padding: 1.25rem 1.5rem; background: var(--bg-subtle); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary); margin: 0;">
+                Configured Institutional Policies ({{ policies|length }})
+            </h3>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem;">
+                <thead>
+                    <tr style="background: #ffffff; border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 700;">
+                        <th style="padding: 1rem 1.25rem;">ID & Policy Name</th>
+                        <th style="padding: 1rem 1.25rem;">Category</th>
+                        <th style="padding: 1rem 1.25rem;">Rule Type & Solver</th>
+                        <th style="padding: 1rem 1.25rem;">Dependencies (DAG)</th>
+                        <th style="padding: 1rem 1.25rem;">Status</th>
+                        <th style="padding: 1rem 1.25rem; text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in policies %}
+                        <tr style="border-bottom: 1px solid var(--border-color); {% if not p.is_active %}opacity: 0.65;{% endif %}">
+                            <td style="padding: 1rem 1.25rem;">
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <span class="badge" style="background: #1e1b4b; color: #e0e7ff; font-family: monospace; font-size: 0.8rem;">
+                                        {{ p.policy_id }}
+                                    </span>
+                                    <strong style="color: var(--text-primary); font-size: 0.95rem;">{{ p.name }}</strong>
+                                    {% if p.is_demonstration %}
+                                        <span class="badge" style="background: #ecfdf5; color: #047857; font-size: 0.7rem;">Demo</span>
+                                    {% endif %}
+                                </div>
+                                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem; max-width: 480px;">
+                                    {{ p.description }}
+                                </div>
+                            </td>
+                            <td style="padding: 1rem 1.25rem;">
+                                <span class="badge badge-secondary" style="font-size: 0.75rem;">
+                                    {{ p.get_category_display }}
+                                </span>
+                            </td>
+                            <td style="padding: 1rem 1.25rem;">
+                                <code style="font-size: 0.8rem; color: #4338ca;">{{ p.rule_type }}</code>
+                                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;">
+                                    {{ p.get_severity_display }} • v{{ p.version }}
+                                </div>
+                            </td>
+                            <td style="padding: 1rem 1.25rem;">
+                                {% if p.upstream_dependencies.all %}
+                                    <div style="display: flex; gap: 0.25rem; flex-wrap: wrap;">
+                                        {% for dep in p.upstream_dependencies.all %}
+                                            <span class="badge" style="background: #eef2ff; color: #3730a3; font-family: monospace; font-size: 0.75rem;">
+                                                ← {{ dep.parent_policy.policy_id }}
+                                            </span>
+                                        {% endfor %}
+                                    </div>
+                                {% else %}
+                                    <span style="color: var(--text-muted); font-size: 0.8rem;">Root / Independent</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 1rem 1.25rem;">
+                                {% if p.is_active %}
+                                    <span class="badge badge-success">Active</span>
+                                {% else %}
+                                    <span class="badge" style="background: #e2e8f0; color: #475569;">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 1rem 1.25rem; text-align: right;">
+                                <div style="display: flex; gap: 0.5rem; justify-content: flex-end; align-items: center;">
+                                    <form method="POST" action="/admin-portal/policies/" style="display: inline;">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="toggle_status">
+                                        <input type="hidden" name="policy_id" value="{{ p.policy_id }}">
+                                        <button type="submit" class="btn btn-sm btn-outline" style="font-size: 0.75rem;">
+                                            {% if p.is_active %}Deactivate{% else %}Activate{% endif %}
+                                        </button>
+                                    </form>
+
+                                    <a href="/admin-portal/policies/{{ p.policy_id }}/edit/" class="btn btn-sm btn-primary" style="font-size: 0.75rem;">
+                                        Configure →
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" style="padding: 3rem; text-align: center; color: var(--text-muted);">
+                                No institutional policies configured. Click "Load Demonstration Policies" above to initialize the synthetic research rules.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

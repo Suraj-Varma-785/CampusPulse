@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem; padding-bottom: 5rem; max-width: 850px;">
+
+    <!-- Breadcrumb -->
+    <nav style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        <a href="/" style="color: inherit;">Home</a>
+        <span>›</span>
+        <a href="/admin-portal/" style="color: inherit;">Admin Portal</a>
+        <span>›</span>
+        <a href="/admin-portal/policies/" style="color: inherit;">Policies</a>
+        <span>›</span>
+        <span style="color: var(--text-primary); font-weight: 600;">
+            {% if is_edit %}Configure [{{ policy.policy_id }}]{% else %}New Policy{% endif %}
+        </span>
+    </nav>
+
+    <div class="card" style="padding: 2rem; border-radius: var(--radius-xl); box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); background: #ffffff;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+            <div>
+                <h2 style="font-size: 1.5rem; font-weight: 800; color: var(--text-primary); margin: 0 0 0.25rem 0;">
+                    {% if is_edit %}Configure Institutional Policy [{{ policy.policy_id }}]{% else %}Register Institutional Policy{% endif %}
+                </h2>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">
+                    Controlled rule schema configuration with validation.
+                </p>
+            </div>
+            {% if is_edit and policy.is_demonstration %}
+                <span class="badge" style="background: #ecfdf5; color: #047857; font-weight: 700;">Demonstration Policy</span>
+            {% endif %}
+        </div>
+
+        <form method="POST">
+            {% csrf_token %}
+
+            {% if form.errors %}
+                <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: var(--radius-md); padding: 1rem; margin-bottom: 1.5rem; color: #991b1b; font-size: 0.9rem;">
+                    <strong>Please correct the following errors:</strong>
+                    <ul style="margin: 0.5rem 0 0 1.25rem;">
+                        {% for field, errors in form.errors.items %}
+                            <li>{{ field }}: {{ errors|striptags }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
+            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 1.25rem; margin-bottom: 1.25rem;">
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Policy ID *</label>
+                    {{ form.policy_id }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Policy Name *</label>
+                    {{ form.name }}
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Verification Category</label>
+                    {{ form.category }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Rule Type / Solver *</label>
+                    {{ form.rule_type }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Severity Priority</label>
+                    {{ form.severity }}
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+                <label class="form-label" style="font-weight: 700;">Policy Description *</label>
+                {{ form.description }}
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+                <label class="form-label" style="font-weight: 700;">Source / Institutional Reference</label>
+                {{ form.source_justification }}
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+                <label class="form-label" style="font-weight: 700;">Rule Parameters (JSON Schema)</label>
+                {{ form.parameters_json }}
+                <small style="color: var(--text-muted); font-size: 0.8rem;">
+                    Configurable numerical thresholds, budget ceilings, or attendance cutoff values. Must be valid JSON.
+                </small>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem;">
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Applicable Departments</label>
+                    {{ form.applicable_departments }}
+                    <small style="color: var(--text-muted); font-size: 0.775rem;">Hold Ctrl/Cmd to select multiple. Leave empty to apply to all.</small>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Applicable Event Categories</label>
+                    {{ form.applicable_categories }}
+                    <small style="color: var(--text-muted); font-size: 0.775rem;">Hold Ctrl/Cmd to select multiple. Leave empty to apply to all.</small>
+                </div>
+            </div>
+
+            <div class="form-check" style="margin-bottom: 2rem;">
+                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600;">
+                    {{ form.is_active }} Active Policy (Enforce during proposal verification)
+                </label>
+            </div>
+
+            <!-- Existing Dependencies Inspection (if edit) -->
+            {% if is_edit %}
+                <div style="background: var(--bg-subtle); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 2rem;">
+                    <h4 style="font-size: 0.95rem; font-weight: 700; margin: 0 0 0.5rem 0;">DAG Prerequisite Dependencies:</h4>
+                    <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;">
+                        <strong>Upstream Prerequisites:</strong>
+                        {% for d in dependencies %}
+                            <span class="badge" style="background: #eef2ff; color: #3730a3; font-family: monospace;">{{ d.parent_policy.policy_id }} ({{ d.dependency_type }})</span>
+                        {% empty %}
+                            <span>None (Root Policy)</span>
+                        {% endfor %}
+                    </div>
+                    <div style="font-size: 0.85rem; color: var(--text-muted);">
+                        <strong>Downstream Dependents:</strong>
+                        {% for d in downstream %}
+                            <span class="badge" style="background: #fdf2f8; color: #9d174d; font-family: monospace;">{{ d.child_policy.policy_id }}</span>
+                        {% empty %}
+                            <span>None (Leaf Node)</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <a href="/admin-portal/policies/" class="btn btn-outline">Cancel</a>
+                <button type="submit" class="btn btn-primary" style="font-weight: 700; padding: 0.6rem 2rem;">
+                    {% if is_edit %}Save Changes & Increment Version{% else %}Register Policy{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+
+</div>
+{% endblock %}

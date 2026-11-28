@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem; padding-bottom: 5rem; max-width: 950px;">
+
+    <!-- Breadcrumb -->
+    <nav style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        <a href="/" style="color: inherit;">Home</a>
+        <span>›</span>
+        <a href="/coordinator/proposals/{{ proposal.id }}/" style="color: inherit;">Proposal #{{ proposal.id }}</a>
+        <span>›</span>
+        <span style="color: var(--text-primary); font-weight: 600;">Supporting Evidence Records</span>
+    </nav>
+
+    <!-- Header -->
+    <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-xl); padding: 1.75rem 2rem; margin-bottom: 2rem; box-shadow: var(--shadow-sm);">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <span class="badge" style="background: #eef2ff; color: #4338ca; font-weight: 700; margin-bottom: 0.25rem;">
+                    Provenance-Tracked Supporting Evidence
+                </span>
+                <h1 style="font-size: 1.75rem; font-weight: 800; color: var(--text-primary); margin: 0 0 0.25rem 0;">
+                    Evidence Records: {{ proposal.title }}
+                </h1>
+                <p style="font-size: 0.875rem; color: var(--text-muted); margin: 0;">
+                    Attach external institutional letters, venue capacity quotes, Dean approvals, and sponsorship records.
+                </p>
+            </div>
+
+            <div style="display: flex; gap: 0.5rem;">
+                <a href="/coordinator/proposals/{{ proposal.id }}/report/" class="btn btn-outline" style="font-weight: 600;">
+                    📊 View Verification Report
+                </a>
+                <a href="/coordinator/proposals/{{ proposal.id }}/" class="btn btn-secondary" style="font-weight: 600;">
+                    ← Back to Proposal
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Evidence Form -->
+    <div class="card" style="padding: 1.75rem; border-radius: var(--radius-xl); box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); margin-bottom: 2rem; background: #ffffff;">
+        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin: 0 0 1.25rem 0;">
+            + Attach New Supporting Record
+        </h3>
+
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Evidence Category *</label>
+                    {{ form.evidence_type }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Record Source *</label>
+                    {{ form.source }}
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+                <label class="form-label" style="font-weight: 700;">Factual Observation / Declaration Text *</label>
+                {{ form.text_value }}
+                <small style="color: var(--text-muted); font-size: 0.775rem;">
+                    State exact quotes, e.g., "Sponsorship grant of INR 40,000 confirmed by TechCorp", "Venue capacity is 250 seats".
+                </small>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem;">
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Numeric Amount / Capacity</label>
+                    {{ form.numeric_value }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Indicator Status</label>
+                    {{ form.boolean_indicator }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Supporting File (.pdf, .jpg)</label>
+                    {{ form.supporting_document }}
+                </div>
+            </div>
+
+            <div style="text-align: right;">
+                <button type="submit" class="btn btn-primary" style="font-weight: 700; padding: 0.6rem 2rem;">
+                    Save Supporting Record
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Existing Evidence Records Table -->
+    <div class="card" style="border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); background: #ffffff;">
+        <div style="padding: 1.25rem 1.5rem; background: var(--bg-subtle); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary); margin: 0;">
+                Attached Evidence Records ({{ evidence_records|length }})
+            </h3>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem;">
+                <thead>
+                    <tr style="background: #ffffff; border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 700;">
+                        <th style="padding: 1rem 1.25rem;">Ref ID & Category</th>
+                        <th style="padding: 1rem 1.25rem;">Source</th>
+                        <th style="padding: 1rem 1.25rem;">Factual Declaration</th>
+                        <th style="padding: 1rem 1.25rem;">Indicator</th>
+                        <th style="padding: 1rem 1.25rem;">Document</th>
+                        <th style="padding: 1rem 1.25rem; text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ev in evidence_records %}
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 1rem 1.25rem;">
+                                <span class="badge" style="background: #eef2ff; color: #4338ca; font-family: monospace; font-size: 0.75rem;">
+                                    EV-{{ ev.id }}
+                                </span>
+                                <div style="font-weight: 700; color: var(--text-primary); margin-top: 0.25rem;">
+                                    {{ ev.get_evidence_type_display }}
+                                </div>
+                            </td>
+                            <td style="padding: 1rem 1.25rem; font-size: 0.8rem; color: var(--text-muted);">
+                                {{ ev.get_source_display }}
+                                {% if ev.is_verified %}
+                                    <div style="color: #059669; font-weight: 700;">✓ Admin Verified</div>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 1rem 1.25rem;">
+                                <div style="color: var(--text-primary); font-size: 0.875rem;">
+                                    {{ ev.text_value }}
+                                </div>
+                                {% if ev.numeric_value is not None %}
+                                    <span class="badge badge-secondary" style="font-size: 0.75rem; margin-top: 0.25rem;">
+                                        Value: {{ ev.numeric_value }}
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 1rem 1.25rem;">
+                                {% if ev.boolean_indicator is True %}
+                                    <span class="badge badge-success">Affirmative</span>
+                                {% elif ev.boolean_indicator is False %}
+                                    <span class="badge badge-danger">Negative / Declined</span>
+                                {% else %}
+                                    <span class="badge" style="background: #e2e8f0; color: #475569;">Unstated</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 1rem 1.25rem;">
+                                {% if ev.supporting_document %}
+                                    <a href="{{ ev.supporting_document.url }}" target="_blank" class="btn btn-sm btn-outline" style="font-size: 0.75rem;">
+                                        📎 Download
+                                    </a>
+                                {% else %}
+                                    <span style="color: var(--text-muted); font-size: 0.8rem;">None</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 1rem 1.25rem; text-align: right;">
+                                <form method="POST" action="/coordinator/proposals/{{ proposal.id }}/evidence/" onsubmit="return confirm('Remove this evidence record?');" style="display: inline;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="evidence_id" value="{{ ev.id }}">
+                                    <button type="submit" class="btn btn-sm btn-outline" style="color: #b91c1c; font-size: 0.75rem;">
+                                        ✕ Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" style="padding: 3rem; text-align: center; color: var(--text-muted);">
+                                No supporting evidence records attached yet. Add records above to provide external corroboration.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

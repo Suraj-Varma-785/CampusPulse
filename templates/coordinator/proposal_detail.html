@@ -43,6 +43,17 @@
 
             <!-- Toolbar buttons -->
             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+                <form method="POST" action="/coordinator/proposals/{{ proposal.id }}/verify/" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline" style="font-weight: 700; border-color: #4338ca; color: #4338ca;">
+                        🔍 Verify Proposal (DEHV)
+                    </button>
+                </form>
+
+                <a href="/coordinator/proposals/{{ proposal.id }}/evidence/" class="btn btn-outline" style="font-weight: 600;">
+                    📎 Supporting Evidence
+                </a>
+
                 <a href="/coordinator/proposals/{{ proposal.id }}/docx/" class="btn btn-secondary" style="font-weight: 600;">
                     📄 Download Word Report (.docx)
                 </a>
@@ -97,6 +108,67 @@
                 <a href="/coordinator/proposals/{{ proposal.id }}/edit/" class="btn btn-sm btn-primary">
                     Update Details & Resubmit Proposal
                 </a>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- DEHV Verification Summary Banner -->
+    <div class="card" style="padding: 1.5rem 2rem; border-radius: var(--radius-xl); border: 1px solid var(--border-color); background: #ffffff; margin-bottom: 2rem; box-shadow: var(--shadow-sm);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+            <div>
+                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                    <span class="badge" style="background: #312e81; color: #e0e7ff; font-weight: 700;">DEHV Advisory Verification</span>
+                    {% if latest_run %}
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">Verified {{ latest_run.run_timestamp|date:"M j, g:i A" }}</span>
+                    {% endif %}
+                </div>
+                <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+                    Formal Pre-Review Policy Verification
+                </h3>
+            </div>
+
+            <div style="display: flex; gap: 0.5rem;">
+                <form method="POST" action="/coordinator/proposals/{{ proposal.id }}/verify/">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline" style="font-weight: 600;">
+                        🔄 Run Verification
+                    </button>
+                </form>
+                <a href="/coordinator/proposals/{{ proposal.id }}/report/" class="btn btn-sm btn-primary" style="font-weight: 700;">
+                    View Detailed Findings →
+                </a>
+            </div>
+        </div>
+
+        {% if latest_run %}
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.75rem;">
+                <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: var(--radius-md); padding: 0.6rem 0.75rem; text-align: center;">
+                    <div style="font-size: 0.7rem; color: #166534; font-weight: 700;">COMPLIANT</div>
+                    <div style="font-size: 1.4rem; font-weight: 800; color: #15803d;">{{ latest_run.compliant_count }}</div>
+                </div>
+                <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: var(--radius-md); padding: 0.6rem 0.75rem; text-align: center;">
+                    <div style="font-size: 0.7rem; color: #991b1b; font-weight: 700;">NON-COMPLIANT</div>
+                    <div style="font-size: 1.4rem; font-weight: 800; color: #b91c1c;">{{ latest_run.non_compliant_count }}</div>
+                </div>
+                <div style="background: #faf5ff; border: 1px solid #e9d5ff; border-radius: var(--radius-md); padding: 0.6rem 0.75rem; text-align: center;">
+                    <div style="font-size: 0.7rem; color: #6b21a8; font-weight: 700;">CONFLICTING</div>
+                    <div style="font-size: 1.4rem; font-weight: 800; color: #7e22ce;">{{ latest_run.conflicting_count }}</div>
+                </div>
+                <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: var(--radius-md); padding: 0.6rem 0.75rem; text-align: center;">
+                    <div style="font-size: 0.7rem; color: #92400e; font-weight: 700;">UNKNOWN</div>
+                    <div style="font-size: 1.4rem; font-weight: 800; color: #b45309;">{{ latest_run.unknown_count }}</div>
+                </div>
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-md); padding: 0.6rem 0.75rem; text-align: center;">
+                    <div style="font-size: 0.7rem; color: #475569; font-weight: 700;">EXEMPT / N/A</div>
+                    <div style="font-size: 1.4rem; font-weight: 800; color: #64748b;">{{ latest_run.not_applicable_count }}</div>
+                </div>
+            </div>
+            <div style="margin-top: 0.75rem; font-size: 0.85rem; color: var(--text-muted);">
+                <strong>Advisory Verdict:</strong> {{ latest_run.summary_verdict }}
+            </div>
+        {% else %}
+            <div style="background: var(--bg-subtle); border-radius: var(--radius-md); padding: 1rem; color: var(--text-muted); font-size: 0.875rem;">
+                No verification has been run on this draft yet. Click <strong>Run Verification</strong> to check compliance against institutional policies.
             </div>
         {% endif %}
     </div>
